@@ -2,7 +2,7 @@ import { LucideIcon } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, raio } from "../tema/tokens";
+import { espaco, familia, fonte, raio } from "../tema/tokens";
 import { Cartao } from "./ui/Cartao";
 
 export function CartaoIndicador({
@@ -35,6 +35,7 @@ export function CartaoIndicador({
           <Text
             style={{
               color: cores.suaveTexto,
+              fontFamily: familia.principal,
               fontSize: fonte.base,
               fontWeight: "500",
               textTransform: "uppercase",
@@ -43,11 +44,21 @@ export function CartaoIndicador({
           >
             {titulo}
           </Text>
-          <Text style={{ color: cores.texto, fontSize: fonte.xxxl, fontWeight: "700" }}>{valor}</Text>
+          <Text
+            style={{
+              color: cores.texto,
+              fontFamily: familia.mono,
+              fontSize: fonte.xxxl,
+              fontWeight: "600",
+            }}
+          >
+            {valor}
+          </Text>
           {tendencia ? (
             <Text
               style={{
                 color: tendencia.positiva ? cores.grafico2 : cores.perigo,
+                fontFamily: familia.principal,
                 fontSize: fonte.base,
               }}
             >
@@ -61,12 +72,12 @@ export function CartaoIndicador({
             height: 48,
             width: 48,
             borderRadius: raio.medio,
-            backgroundColor: cores.suave,
+            backgroundColor: cores.tinta,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Icone size={24} color={cores.primaria} />
+          <Icone size={24} color={cores.marca} />
         </View>
       </View>
     </Cartao>

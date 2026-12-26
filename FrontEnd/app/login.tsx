@@ -1,7 +1,8 @@
-import { Eye, EyeOff, Lock, Store, User } from "lucide-react-native";
+import { Eye, EyeOff, Lock, User } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { LogoBrink } from "../componentes/LogoBrink";
 import { Botao } from "../componentes/ui/Botao";
 import { Campo, Rotulo } from "../componentes/ui/Campo";
 import { Cartao } from "../componentes/ui/Cartao";
@@ -9,7 +10,7 @@ import { useAvisos } from "../componentes/ui/Avisos";
 import { ErroApi } from "../lib/api";
 import { useAutenticacao } from "../lib/autenticacao";
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, raio } from "../tema/tokens";
+import { espaco, familia, fonte, raio } from "../tema/tokens";
 
 export default function TelaLogin() {
   const { cores } = useTema();
@@ -56,19 +57,30 @@ export default function TelaLogin() {
           <View style={{ alignItems: "center", gap: espaco.sm }}>
             <View
               style={{
-                height: 64,
-                width: 64,
-                borderRadius: raio.cheio,
-                backgroundColor: cores.suave,
+                height: 72,
+                width: 72,
+                borderRadius: raio.grande,
+                backgroundColor: cores.tinta,
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: espaco.sm,
               }}
             >
-              <Store size={32} color={cores.primaria} />
+              <LogoBrink tamanho={44} cor={cores.marca} />
             </View>
-            <Text style={{ color: cores.texto, fontSize: fonte.xxxl, fontWeight: "700" }}>BRINKPDV</Text>
-            <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Sistema de Ponto de Venda</Text>
+            <Text
+              style={{
+                color: cores.texto,
+                fontFamily: familia.principal,
+                fontSize: fonte.xxxl,
+                fontWeight: "800",
+              }}
+            >
+              BRINKPDV
+            </Text>
+            <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.base }}>
+              Venda. Conserta. Controla.
+            </Text>
           </View>
 
           <View style={{ gap: espaco.lg }}>

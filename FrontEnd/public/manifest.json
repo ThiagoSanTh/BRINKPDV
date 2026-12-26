@@ -2,7 +2,7 @@
   "id": "/",
   "name": "BRINKPDV",
   "short_name": "BRINKPDV",
-  "description": "Ponto de venda e oficina",
+  "description": "BRINKPDV — Venda. Conserta. Controla.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "/",
@@ -10,10 +10,16 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#fafafa",
-  "theme_color": "#1554b3",
+  "background_color": "#10130C",
+  "theme_color": "#10130C",
   "categories": ["business", "productivity"],
   "icons": [
+    {
+      "src": "/logo.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
     {
       "src": "/logo192.png",
       "type": "image/png",

@@ -94,6 +94,15 @@ export function montarHtmlNotaOs(ordem: OrdemServico, configuracao?: Configuraca
       font-size: 11px;
       white-space: pre-wrap;
     }
+    .rodape-marca {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px dotted #000;
+      font-family: "IBM Plex Mono", "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.8px;
+      text-align: center;
+    }
     @media print {
       body { padding-left: 0; padding-right: 0; }
     }
@@ -134,6 +143,7 @@ export function montarHtmlNotaOs(ordem: OrdemServico, configuracao?: Configuraca
     <p>__________________________</p>
   </div>
   ${rodape ? `<p class="rodape">${escaparHtml(rodape)}</p>` : ""}
+  <p class="rodape-marca">BRINKPDV • VENDA. CONSERTA. CONTROLA.</p>
 </body>
 </html>`;
 }

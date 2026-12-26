@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { Text, View } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 type Aviso = {
   id: number;
@@ -64,6 +64,7 @@ export function AvisosProvider({ children }: { children: React.ReactNode }) {
             <Text
               style={{
                 color: aviso.variante === "perigo" ? cores.perigoTexto : cores.texto,
+                fontFamily: familia.principal,
                 fontSize: fonte.base,
                 fontWeight: "600",
               }}
@@ -74,6 +75,7 @@ export function AvisosProvider({ children }: { children: React.ReactNode }) {
               <Text
                 style={{
                   color: aviso.variante === "perigo" ? cores.perigoTexto : cores.suaveTexto,
+                  fontFamily: familia.principal,
                   fontSize: fonte.sm,
                 }}
               >

@@ -2,7 +2,7 @@ import { Package, Plus } from "lucide-react-native";
 import { Image, Text, View } from "react-native";
 
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, raio } from "../tema/tokens";
+import { espaco, familia, fonte, raio } from "../tema/tokens";
 import { Botao } from "./ui/Botao";
 import { Cartao } from "./ui/Cartao";
 import { Selo } from "./ui/Selo";
@@ -63,6 +63,7 @@ export function CartaoProduto({
           <Text
             style={{
               color: cores.suaveTexto,
+              fontFamily: familia.principal,
               fontSize: fonte.xs,
               textTransform: "uppercase",
               letterSpacing: 0.5,
@@ -75,7 +76,13 @@ export function CartaoProduto({
         <Text
           testID={`text-product-name-${id}`}
           numberOfLines={2}
-          style={{ color: cores.texto, fontSize: fonte.md, fontWeight: "500", minHeight: 40 }}
+          style={{
+            color: cores.texto,
+            fontFamily: familia.principal,
+            fontSize: fonte.md,
+            fontWeight: "500",
+            minHeight: 40,
+          }}
         >
           {nome}
         </Text>
@@ -84,11 +91,19 @@ export function CartaoProduto({
           <View>
             <Text
               testID={`text-price-${id}`}
-              style={{ color: cores.primaria, fontSize: fonte.xl, fontWeight: "700" }}
+              style={{
+                color: cores.primaria,
+                fontFamily: familia.mono,
+                fontSize: fonte.xl,
+                fontWeight: "600",
+              }}
             >
               {`R$ ${preco.toFixed(2)}`}
             </Text>
-            <Text testID={`text-stock-${id}`} style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>
+            <Text
+              testID={`text-stock-${id}`}
+              style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.xs }}
+            >
               {`Estoque: ${estoque}`}
             </Text>
           </View>

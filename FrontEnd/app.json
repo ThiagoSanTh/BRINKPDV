@@ -4,15 +4,21 @@
     "slug": "brinkpdv",
     "scheme": "brinkpdv",
     "version": "1.0.0",
+    "description": "BRINKPDV — Venda. Conserta. Controla.",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#10130C"
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#10130C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,11 +31,77 @@
       "output": "static",
       "name": "BRINKPDV",
       "shortName": "BRINKPDV",
+      "description": "BRINKPDV — Venda. Conserta. Controla.",
       "lang": "pt-BR",
-      "themeColor": "#1554b3",
-      "backgroundColor": "#fafafa",
+      "themeColor": "#10130C",
+      "backgroundColor": "#F7F8F2",
       "display": "standalone"
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Archivo",
+                "fontDefinitions": [
+                  {
+                    "path": "node_modules/@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/archivo/500Medium/Archivo_500Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/archivo/800ExtraBold/Archivo_800ExtraBold.ttf",
+                    "weight": 800
+                  }
+                ]
+              },
+              {
+                "fontFamily": "IBM Plex Mono",
+                "fontDefinitions": [
+                  {
+                    "path": "node_modules/@expo-google-fonts/ibm-plex-mono/400Regular/IBMPlexMono_400Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "node_modules/@expo-google-fonts/ibm-plex-mono/600SemiBold/IBMPlexMono_600SemiBold.ttf",
+                    "weight": 600
+                  }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": [
+              "node_modules/@expo-google-fonts/archivo/400Regular/Archivo_400Regular.ttf",
+              "node_modules/@expo-google-fonts/archivo/500Medium/Archivo_500Medium.ttf",
+              "node_modules/@expo-google-fonts/archivo/600SemiBold/Archivo_600SemiBold.ttf",
+              "node_modules/@expo-google-fonts/archivo/700Bold/Archivo_700Bold.ttf",
+              "node_modules/@expo-google-fonts/archivo/800ExtraBold/Archivo_800ExtraBold.ttf",
+              "node_modules/@expo-google-fonts/ibm-plex-mono/400Regular/IBMPlexMono_400Regular.ttf",
+              "node_modules/@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf",
+              "node_modules/@expo-google-fonts/ibm-plex-mono/600SemiBold/IBMPlexMono_600SemiBold.ttf"
+            ]
+          }
+        }
+      ]
+    ]
   }
 }

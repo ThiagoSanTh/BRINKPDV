@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleProp, Text, View, ViewStyle } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 export type VarianteBotao = "primario" | "contorno" | "fantasma" | "secundario" | "perigo";
 
@@ -88,6 +88,7 @@ export function Botao({
             <Text
               style={{
                 color: textos[variante],
+                fontFamily: familia.principal,
                 fontSize: tamanho === "pequeno" ? fonte.sm : fonte.base,
                 fontWeight: "600",
               }}

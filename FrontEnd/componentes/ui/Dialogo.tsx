@@ -2,7 +2,7 @@ import { X } from "lucide-react-native";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 export function Dialogo({
   aberto,
@@ -53,10 +53,21 @@ export function Dialogo({
             <View style={{ flex: 1, gap: espaco.xs }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
                 {icone}
-                <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "700" }}>{titulo}</Text>
+                <Text
+                  style={{
+                    color: cores.texto,
+                    fontFamily: familia.principal,
+                    fontSize: fonte.lg,
+                    fontWeight: "700",
+                  }}
+                >
+                  {titulo}
+                </Text>
               </View>
               {descricao ? (
-                <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>{descricao}</Text>
+                <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.base }}>
+                  {descricao}
+                </Text>
               ) : null}
             </View>
             <Pressable onPress={onFechar} testID="button-fechar-dialogo" hitSlop={8}>

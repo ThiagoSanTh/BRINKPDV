@@ -1,8 +1,21 @@
+import {
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
+} from "@expo-google-fonts/archivo";
+import {
+  IBMPlexMono_400Regular,
+  IBMPlexMono_500Medium,
+  IBMPlexMono_600SemiBold,
+} from "@expo-google-fonts/ibm-plex-mono";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { Slot, usePathname, useRouter } from "expo-router";
 import { LogOut, Menu, Store, User as IconeUsuario } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AlternarTema } from "../componentes/AlternarTema";
@@ -16,11 +29,32 @@ import { chaves, clienteConsultas } from "../lib/consultas";
 import { podeAcessarRota } from "../lib/permissoes";
 import { ConfiguracaoLoja } from "../lib/tipos";
 import { TemaProvider, useTema } from "../tema/TemaProvider";
-import { espaco, fonte, larguraBarraLateral, raio } from "../tema/tokens";
+import { espaco, familia, fonte, larguraBarraLateral, raio } from "../tema/tokens";
 
 silenciarRuidoDeBiblioteca();
 
 export default function LayoutRaiz() {
+  const [fontesCarregadas, erroFontes] = useFonts(
+    Platform.OS === "web"
+      ? {}
+      : {
+          [familia.principal]: Archivo_400Regular,
+          Archivo_400Regular,
+          Archivo_500Medium,
+          Archivo_600SemiBold,
+          Archivo_700Bold,
+          Archivo_800ExtraBold,
+          [familia.mono]: IBMPlexMono_400Regular,
+          IBMPlexMono_400Regular,
+          IBMPlexMono_500Medium,
+          IBMPlexMono_600SemiBold,
+        },
+  );
+
+  if (Platform.OS !== "web" && !fontesCarregadas && !erroFontes) {
+    return null;
+  }
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={clienteConsultas}>
@@ -153,7 +187,12 @@ function LayoutAutenticado() {
               <Store size={18} color={cores.primaria} />
               <Text
                 numberOfLines={1}
-                style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}
+                style={{
+                  color: cores.texto,
+                  fontFamily: familia.principal,
+                  fontSize: fonte.lg,
+                  fontWeight: "600",
+                }}
               >
                 {nomeLoja}
               </Text>
@@ -175,10 +214,25 @@ function LayoutAutenticado() {
                 }}
               >
                 <IconeUsuario size={14} color={cores.suaveTexto} />
-                <Text style={{ color: cores.texto, fontSize: fonte.base, fontWeight: "500" }}>
+                <Text
+                  style={{
+                    color: cores.texto,
+                    fontFamily: familia.principal,
+                    fontSize: fonte.base,
+                    fontWeight: "500",
+                  }}
+                >
                   {usuario.nomeUsuario}
                 </Text>
-                <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>({usuario.funcao})</Text>
+                <Text
+                  style={{
+                    color: cores.suaveTexto,
+                    fontFamily: familia.principal,
+                    fontSize: fonte.xs,
+                  }}
+                >
+                  ({usuario.funcao})
+                </Text>
               </View>
             ) : null}
 

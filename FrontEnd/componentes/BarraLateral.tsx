@@ -15,7 +15,8 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useAutenticacao } from "../lib/autenticacao";
 import { podeAcessarRota } from "../lib/permissoes";
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, larguraBarraLateral, raio } from "../tema/tokens";
+import { espaco, familia, fonte, larguraBarraLateral, raio } from "../tema/tokens";
+import { LogoBrink } from "./LogoBrink";
 
 export const itensMenu = [
   { titulo: "Dashboard", rota: "/", icone: LayoutDashboard, teste: "link-dashboard" },
@@ -69,35 +70,53 @@ export function BarraLateral({
           <Image
             testID="img-sidebar-logo"
             source={{ uri: logo }}
-            style={{ height: 32, width: 32, borderRadius: raio.medio }}
+            style={{ height: 36, width: 36, borderRadius: raio.medio }}
             resizeMode="contain"
           />
         ) : (
           <View
             style={{
-              height: 32,
-              width: 32,
+              height: 36,
+              width: 36,
               borderRadius: raio.medio,
-              backgroundColor: cores.primaria,
+              backgroundColor: cores.tinta,
+              borderWidth: 1,
+              borderColor: cores.barraLateralBorda,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <ShoppingCart size={18} color={cores.primariaTexto} />
+            <LogoBrink tamanho={24} cor={cores.marca} />
           </View>
         )}
         <View>
-          <Text style={{ color: cores.barraLateralTexto, fontSize: fonte.lg, fontWeight: "700" }}>
+          <Text
+            style={{
+              color: cores.barraLateralTexto,
+              fontFamily: familia.principal,
+              fontSize: fonte.lg,
+              fontWeight: "800",
+            }}
+          >
             BRINKPDV
           </Text>
-          <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>Sistema PDV</Text>
+          <Text
+            style={{
+              color: cores.barraLateralTextoSuave,
+              fontFamily: familia.principal,
+              fontSize: fonte.xs,
+            }}
+          >
+            Venda • Oficina • Caixa
+          </Text>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: espaco.sm, gap: 2 }}>
         <Text
           style={{
-            color: cores.suaveTexto,
+            color: cores.barraLateralTextoSuave,
+            fontFamily: familia.principal,
             fontSize: fonte.xs,
             fontWeight: "600",
             paddingHorizontal: espaco.sm,
@@ -132,16 +151,20 @@ export function BarraLateral({
                 backgroundColor: ativo
                   ? cores.barraLateralDestaque
                   : pressed
-                    ? cores.barraLateralDestaque
+                    ? cores.barraLateralPressionado
                     : "transparent",
               })}
             >
-              <Icone size={16} color={ativo ? cores.primaria : cores.barraLateralTexto} />
+              <Icone
+                size={16}
+                color={ativo ? cores.barraLateralDestaqueTexto : cores.barraLateralTexto}
+              />
               <Text
                 style={{
-                  color: ativo ? cores.primaria : cores.barraLateralTexto,
+                  color: ativo ? cores.barraLateralDestaqueTexto : cores.barraLateralTexto,
+                  fontFamily: familia.principal,
                   fontSize: fonte.base,
-                  fontWeight: ativo ? "600" : "500",
+                  fontWeight: ativo ? "700" : "500",
                 }}
               >
                 {item.titulo}

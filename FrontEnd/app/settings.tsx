@@ -1078,7 +1078,7 @@ export default function TelaConfiguracoes() {
                   Versão instalada
                 </Text>
                 <Text style={{ color: cores.suaveTexto, fontSize: fonte.sm }}>
-                  BRINKPDV {versao}
+                  BRINKPDV {versao} — Venda. Conserta. Controla.
                 </Text>
               </View>
             </View>
@@ -1096,7 +1096,7 @@ export default function TelaConfiguracoes() {
             Notas da Versão {versao}:
           </Text>
           {[
-            "Sistema PDV completo com vendas e caixa",
+            "Frente de caixa rápida com vendas e controle de caixa",
             "Gestão de produtos e estoque",
             "Ordens de serviço com controle de entrada/saída",
             "Comissões de vendedores",

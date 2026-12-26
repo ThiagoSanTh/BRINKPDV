@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 export type VarianteSelo = "primario" | "suave" | "contorno" | "perigo" | "sucesso" | "alerta";
 
@@ -14,7 +14,7 @@ export function Selo({
   variante?: VarianteSelo;
   testID?: string;
 }) {
-  const { cores } = useTema();
+  const { cores, tema } = useTema();
 
   const fundos: Record<VarianteSelo, string> = {
     primario: cores.primaria,
@@ -30,8 +30,8 @@ export function Selo({
     suave: cores.suaveTexto,
     contorno: cores.texto,
     perigo: cores.perigoTexto,
-    sucesso: "hsl(0, 0%, 100%)",
-    alerta: "hsl(0, 0%, 100%)",
+    sucesso: tema === "escuro" ? cores.tinta : cores.perigoTexto,
+    alerta: tema === "escuro" ? cores.tinta : cores.perigoTexto,
   };
 
   return (
@@ -47,7 +47,16 @@ export function Selo({
         borderColor: cores.borda,
       }}
     >
-      <Text style={{ color: textos[variante], fontSize: fonte.xs, fontWeight: "600" }}>{texto}</Text>
+      <Text
+        style={{
+          color: textos[variante],
+          fontFamily: familia.principal,
+          fontSize: fonte.xs,
+          fontWeight: "600",
+        }}
+      >
+        {texto}
+      </Text>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 
 import { moeda, paraNumero } from "../lib/formato";
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, raio } from "../tema/tokens";
+import { espaco, familia, fonte, raio } from "../tema/tokens";
 import { Botao } from "./ui/Botao";
 import { Campo } from "./ui/Campo";
 
@@ -50,12 +50,17 @@ export function ItemCarrinho({
           <Text
             testID={`text-cart-item-name-${id}`}
             numberOfLines={1}
-            style={{ color: cores.texto, fontSize: fonte.base, fontWeight: "500" }}
+            style={{
+              color: cores.texto,
+              fontFamily: familia.principal,
+              fontSize: fonte.base,
+              fontWeight: "500",
+            }}
           >
             {nome}
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.xs }}>
-            <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>R$</Text>
+            <Text style={{ color: cores.suaveTexto, fontFamily: familia.mono, fontSize: fonte.xs }}>R$</Text>
             <Campo
               testID={`input-item-price-${id}`}
               valor={String(preco)}
@@ -63,7 +68,9 @@ export function ItemCarrinho({
               teclado="decimal-pad"
               estilo={{ width: 90, minHeight: 28, paddingHorizontal: espaco.sm }}
             />
-            <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>/ un</Text>
+            <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.xs }}>
+              / un
+            </Text>
           </View>
         </View>
 
@@ -88,7 +95,13 @@ export function ItemCarrinho({
           />
           <Text
             testID={`text-quantity-${id}`}
-            style={{ color: cores.texto, fontSize: fonte.base, width: 32, textAlign: "center" }}
+            style={{
+              color: cores.texto,
+              fontFamily: familia.mono,
+              fontSize: fonte.base,
+              width: 32,
+              textAlign: "center",
+            }}
           >
             {quantidade}
           </Text>
@@ -103,7 +116,9 @@ export function ItemCarrinho({
         </View>
 
         <View style={{ flex: 1, minWidth: 140, gap: espaco.xs }}>
-          <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>Desconto no item</Text>
+          <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.xs }}>
+            Desconto no item
+          </Text>
           <Campo
             testID={`input-discount-${id}`}
             valor={String(desconto)}
@@ -115,10 +130,17 @@ export function ItemCarrinho({
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>{`Subtotal: ${moeda(subtotal)}`}</Text>
+        <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.base }}>
+          {`Subtotal: ${moeda(subtotal)}`}
+        </Text>
         <Text
           testID={`text-total-${id}`}
-          style={{ color: cores.primaria, fontSize: fonte.base, fontWeight: "600" }}
+          style={{
+            color: cores.primaria,
+            fontFamily: familia.mono,
+            fontSize: fonte.base,
+            fontWeight: "600",
+          }}
         >
           {moeda(total)}
         </Text>

@@ -1,7 +1,7 @@
 import { ScrollView, StyleProp, Text, TextStyle, View, ViewStyle } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte } from "../../tema/tokens";
+import { espaco, familia, fonte } from "../../tema/tokens";
 
 const alinhamentoTexto = {
   "flex-start": "left",
@@ -88,6 +88,7 @@ export function CelulaTabela({
         style={[
           {
             color: cabecalho ? cores.suaveTexto : cores.texto,
+            fontFamily: typeof children === "number" ? familia.mono : familia.principal,
             fontSize: cabecalho ? fonte.xs : fonte.base,
             fontWeight: cabecalho ? "600" : "400",
             textTransform: cabecalho ? "uppercase" : "none",
