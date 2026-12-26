@@ -10,6 +10,8 @@ public static class ConexaoPostgres
             Environment.GetEnvironmentVariable("DATABASE_URL"),
             configuracao["ConnectionStrings:Postgres"],
             configuracao.GetConnectionString("Postgres"),
+            configuracao["ConnectionStrings:DefaultConnection"],
+            configuracao.GetConnectionString("DefaultConnection"),
         })
         {
             if (!string.IsNullOrWhiteSpace(candidato))
