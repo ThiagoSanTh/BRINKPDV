@@ -18,7 +18,7 @@ import { chaves } from "../lib/consultas";
 import { moeda } from "../lib/formato";
 import { colunas, useLarguraConteudo } from "../lib/layout";
 import { podeVerRelatorios as podeVerRelatoriosFn } from "../lib/permissoes";
-import { OrdemServico, Venda } from "../lib/tipos";
+import { OrdemServico, Produto, Venda } from "../lib/tipos";
 import { useTema } from "../tema/TemaProvider";
 import { espaco, fonte, raio } from "../tema/tokens";
 
@@ -27,6 +27,8 @@ type ProdutoAgregado = {
   total: number;
   quantidade: number;
   receita: number;
+  custo: number;
+  lucro: number;
   credito: number;
   debito: number;
   pix: number;
@@ -59,6 +61,19 @@ export default function TelaRelatorios() {
     queryKey: chaves.ordensServico,
     enabled: podeVerRelatorios,
   });
+
+  const { data: catalogoProdutos = [] } = useQuery<Produto[]>({
+    queryKey: chaves.produtos,
+    enabled: podeVerRelatorios,
+  });
+
+  const mapaCusto = useMemo(() => {
+    const mapa: Record<string, number> = {};
+    catalogoProdutos.forEach((p) => {
+      mapa[p.id] = p.precoCusto ?? 0;
+    });
+    return mapa;
+  }, [catalogoProdutos]);
 
   const vendas = useMemo(
     () => todasVendas.filter((venda) => venda.status !== "Cancelada"),
@@ -136,6 +151,8 @@ export default function TelaRelatorios() {
           total: 0,
           quantidade: 0,
           receita: 0,
+          custo: 0,
+          lucro: 0,
           credito: 0,
           debito: 0,
           pix: 0,
@@ -143,11 +160,16 @@ export default function TelaRelatorios() {
         };
 
         const bruto = item.quantidade * item.precoUnitario;
+        const receitaItem = Math.max(0, bruto - (item.desconto ?? 0));
+        const custoUnit = item.precoCustoUnitario ?? mapaCusto[item.produtoId] ?? 0;
+        const custoItem = item.quantidade * custoUnit;
         const registro = agrupados[item.nome];
 
         registro.total += bruto;
         registro.quantidade += item.quantidade;
-        registro.receita += Math.max(0, bruto - (item.desconto ?? 0));
+        registro.receita += receitaItem;
+        registro.custo += custoItem;
+        registro.lucro += receitaItem - custoItem;
 
         if (venda.formaPagamento === "Crédito") registro.credito += bruto;
         if (venda.formaPagamento === "Débito") registro.debito += bruto;
@@ -157,11 +179,26 @@ export default function TelaRelatorios() {
     });
 
     return Object.values(agrupados);
-  }, [vendasFiltradas]);
+  }, [vendasFiltradas, mapaCusto]);
 
   const totalPeriodo = vendasFiltradas.reduce((soma, venda) => soma + venda.total, 0);
   const receitaOsPeriodo = ordensFiltradas.reduce((soma, os) => soma + os.valor, 0);
   const receitaGeralPeriodo = totalPeriodo + receitaOsPeriodo;
+  const custoVendasPeriodo = produtos.reduce((soma, item) => soma + item.custo, 0);
+  const custoPecasOsPeriodo = ordensFiltradas.reduce(
+    (soma, os) =>
+      soma +
+      (os.itensPeca ?? []).reduce(
+        (sub, peca) => sub + peca.quantidade * (peca.precoCusto ?? mapaCusto[peca.produtoId] ?? 0),
+        0,
+      ),
+    0,
+  );
+  const custoTotalPeriodo = custoVendasPeriodo + custoPecasOsPeriodo;
+  const lucroBrutoPeriodo = receitaGeralPeriodo - custoTotalPeriodo;
+  const margemPeriodo =
+    receitaGeralPeriodo > 0 ? (lucroBrutoPeriodo / receitaGeralPeriodo) * 100 : 0;
+
   const transacoes = vendasFiltradas.length;
   const ticket = transacoes > 0 ? totalPeriodo / transacoes : 0;
   const quantidadeProdutos = produtos.reduce((soma, item) => soma + item.quantidade, 0);
@@ -193,17 +230,44 @@ export default function TelaRelatorios() {
 
     const vendasMes = doMes.reduce((soma, venda) => soma + venda.total, 0);
     const osMes = osDoMes.reduce((soma, os) => soma + os.valor, 0);
+    const custoVendasMes = doMes.reduce(
+      (soma, venda) =>
+        soma +
+        (venda.itens ?? []).reduce(
+          (sub, item) =>
+            sub + item.quantidade * (item.precoCustoUnitario ?? mapaCusto[item.produtoId] ?? 0),
+          0,
+        ),
+      0,
+    );
+    const custoOsMes = osDoMes.reduce(
+      (soma, os) =>
+        soma +
+        (os.itensPeca ?? []).reduce(
+          (sub, peca) => sub + peca.quantidade * (peca.precoCusto ?? mapaCusto[peca.produtoId] ?? 0),
+          0,
+        ),
+      0,
+    );
+
+    const total = vendasMes + osMes;
+    const custoTotal = custoVendasMes + custoOsMes;
+    const lucroTotal = total - custoTotal;
+    const margemLucro = total > 0 ? (lucroTotal / total) * 100 : 0;
 
     return {
       vendasTotal: vendasMes,
       osTotal: osMes,
-      total: vendasMes + osMes,
+      total,
+      custoTotal,
+      lucroTotal,
+      margemLucro,
       credito: porForma["Crédito"] ?? 0,
       debito: porForma["Débito"] ?? 0,
       pix: porForma.PIX ?? 0,
       dinheiro: porForma.Dinheiro ?? 0,
     };
-  }, [vendas, ordensEntregues]);
+  }, [vendas, ordensEntregues, mapaCusto]);
 
   function percentual(valor: number) {
     return mensal.total > 0 ? ((valor / mensal.total) * 100).toFixed(1) : "0.0";
@@ -231,8 +295,14 @@ export default function TelaRelatorios() {
 
   function exportar() {
     const linhas = [
-      ["Produto", "Quantidade", "Receita"],
-      ...produtos.map((item) => [item.nome, item.total.toFixed(2), item.receita.toFixed(2)]),
+      ["Produto", "Quantidade", "Receita", "Custo", "Lucro"],
+      ...produtos.map((item) => [
+        item.nome,
+        String(item.quantidade),
+        item.receita.toFixed(2),
+        item.custo.toFixed(2),
+        item.lucro.toFixed(2),
+      ]),
     ];
     const csv = linhas.map((linha) => linha.join(",")).join("\n");
 
@@ -405,31 +475,41 @@ export default function TelaRelatorios() {
                 >
                   <Tabela>
                     <LinhaTabela cabecalho>
-                      <CelulaTabela cabecalho proporcao={2}>
+                      <CelulaTabela cabecalho proporcao={1.8}>
                         Produto
                       </CelulaTabela>
-                      <CelulaTabela cabecalho proporcao={0.8} alinhamento="flex-end">
+                      <CelulaTabela cabecalho proporcao={0.7} alinhamento="flex-end">
                         Qtd
                       </CelulaTabela>
-                      <CelulaTabela cabecalho proporcao={1.2} alinhamento="flex-end">
+                      <CelulaTabela cabecalho proporcao={1.1} alinhamento="flex-end">
                         Receita
+                      </CelulaTabela>
+                      <CelulaTabela cabecalho proporcao={1.1} alinhamento="flex-end">
+                        Lucro
                       </CelulaTabela>
                     </LinhaTabela>
 
                     {produtos.map((item) => (
                       <LinhaTabela key={item.nome}>
-                        <CelulaTabela proporcao={2} estiloTexto={{ fontWeight: "500" }}>
+                        <CelulaTabela proporcao={1.8} estiloTexto={{ fontWeight: "500" }}>
                           {item.nome}
                         </CelulaTabela>
-                        <CelulaTabela proporcao={0.8} alinhamento="flex-end">
+                        <CelulaTabela proporcao={0.7} alinhamento="flex-end">
                           {String(item.quantidade)}
                         </CelulaTabela>
                         <CelulaTabela
-                          proporcao={1.2}
+                          proporcao={1.1}
                           alinhamento="flex-end"
                           estiloTexto={{ color: cores.primaria }}
                         >
                           {moeda(item.receita)}
+                        </CelulaTabela>
+                        <CelulaTabela
+                          proporcao={1.1}
+                          alinhamento="flex-end"
+                          estiloTexto={{ color: item.lucro >= 0 ? cores.grafico2 : cores.perigo, fontWeight: "600" }}
+                        >
+                          {moeda(item.lucro)}
                         </CelulaTabela>
                       </LinhaTabela>
                     ))}
@@ -452,6 +532,9 @@ export default function TelaRelatorios() {
                 valor={moeda(receitaOsPeriodo)}
                 separador
               />
+              <LinhaResumo titulo="Custo Estimado (Produtos + Peças)" valor={moeda(custoTotalPeriodo)} separador />
+              <LinhaResumo titulo="Lucro Bruto" valor={moeda(lucroBrutoPeriodo)} destaque separador />
+              <LinhaResumo titulo="Margem Bruta" valor={`${margemPeriodo.toFixed(1)}%`} separador />
               <LinhaResumo titulo="Transações PDV" valor={String(transacoes)} separador />
               <LinhaResumo titulo="Ticket Médio PDV" valor={moeda(ticket)} separador />
               <LinhaResumo titulo="Produtos Vendidos" valor={String(quantidadeProdutos)} />
@@ -536,13 +619,26 @@ export default function TelaRelatorios() {
               }}
             >
               <Text style={{ color: cores.suaveTexto, fontSize: fonte.base, fontWeight: "500" }}>
-                Lucro Total:
+                Custo Estimado do Mês:
+              </Text>
+              <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+                {moeda(mensal.custoTotal)}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: cores.suaveTexto, fontSize: fonte.base, fontWeight: "500" }}>
+                Lucro Bruto do Mês:
               </Text>
               <Text
                 testID="text-total-profit"
-                style={{ color: cores.grafico2, fontSize: fonte.xxl, fontWeight: "700" }}
+                style={{
+                  color: mensal.lucroTotal >= 0 ? cores.grafico2 : cores.perigo,
+                  fontSize: fonte.xxl,
+                  fontWeight: "700",
+                }}
               >
-                {moeda(mensal.total)}
+                {moeda(mensal.lucroTotal)}
               </Text>
             </View>
 
@@ -552,9 +648,13 @@ export default function TelaRelatorios() {
               </Text>
               <Text
                 testID="text-profit-margin"
-                style={{ color: cores.grafico2, fontSize: fonte.xxl, fontWeight: "700" }}
+                style={{
+                  color: mensal.margemLucro >= 0 ? cores.grafico2 : cores.perigo,
+                  fontSize: fonte.xxl,
+                  fontWeight: "700",
+                }}
               >
-                {mensal.total > 0 ? "100%" : "0%"}
+                {`${mensal.margemLucro.toFixed(1)}%`}
               </Text>
             </View>
           </View>

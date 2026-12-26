@@ -15,7 +15,20 @@ public static class Mapeador
         produto.Estoque,
         produto.CodigoBarras,
         produto.Imagem,
-        produto.EstoqueBaixo);
+        produto.EstoqueBaixo,
+        produto.EstoqueMinimo);
+
+    public static MovimentoEstoqueDto ParaDto(this MovimentoEstoque movimento) => new(
+        movimento.Id,
+        movimento.ProdutoId,
+        movimento.Tipo,
+        movimento.Quantidade,
+        movimento.EstoqueAnterior,
+        movimento.EstoqueAtual,
+        movimento.ReferenciaId,
+        movimento.Observacao,
+        movimento.UsuarioId,
+        movimento.CriadoEm);
 
     public static ItemVendaDto ParaDto(this ItemVenda item) => new(
         item.ProdutoId,
@@ -23,7 +36,8 @@ public static class Mapeador
         item.Quantidade,
         item.PrecoUnitario,
         item.Desconto,
-        item.Total);
+        item.Total,
+        item.PrecoCustoUnitario);
 
     public static VendaDto ParaDto(this Venda venda) => new(
         venda.Id,

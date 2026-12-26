@@ -43,9 +43,23 @@ export type Produto = {
   preco: number;
   precoCusto: number | null;
   estoque: number;
+  estoqueMinimo?: number;
   codigoBarras: string | null;
   imagem: string | null;
   estoqueBaixo: boolean;
+};
+
+export type MovimentoEstoque = {
+  id: string;
+  produtoId: string;
+  tipo: string;
+  quantidade: number;
+  estoqueAnterior: number;
+  estoqueAtual: number;
+  referenciaId: string | null;
+  observacao: string | null;
+  usuarioId: string | null;
+  criadoEm: string;
 };
 
 export type ItemVenda = {
@@ -53,6 +67,7 @@ export type ItemVenda = {
   nome: string;
   quantidade: number;
   precoUnitario: number;
+  precoCustoUnitario?: number | null;
   desconto: number;
   total: number;
 };

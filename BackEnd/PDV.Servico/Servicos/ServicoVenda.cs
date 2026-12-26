@@ -122,6 +122,7 @@ public class ServicoVenda : IServicoVenda
                     Nome = produto.Nome,
                     Quantidade = itemEntrada.Quantidade,
                     PrecoUnitario = precoUnitario,
+                    PrecoCustoUnitario = produto.PrecoCusto,
                     Desconto = desconto,
                 });
             }
@@ -155,7 +156,21 @@ public class ServicoVenda : IServicoVenda
 
             foreach (var (produtoId, quantidade) in quantidadesPorProduto)
             {
-                produtosPorId[produtoId].Estoque -= quantidade;
+                var produto = produtosPorId[produtoId];
+                var estoqueAnterior = produto.Estoque;
+                produto.Estoque -= quantidade;
+
+                _contexto.MovimentosEstoque.Add(new MovimentoEstoque
+                {
+                    ProdutoId = produto.Id,
+                    Tipo = TiposMovimentoEstoque.Venda,
+                    Quantidade = -quantidade,
+                    EstoqueAnterior = estoqueAnterior,
+                    EstoqueAtual = produto.Estoque,
+                    ReferenciaId = venda.Id,
+                    Observacao = $"Venda PDV ({venda.FormaPagamento})",
+                    CriadoEm = agora,
+                });
             }
 
             if (vendedor is not null)
@@ -221,9 +236,10 @@ public class ServicoVenda : IServicoVenda
             var motivo = string.IsNullOrWhiteSpace(entrada.Motivo)
                 ? "Estorno solicitado"
                 : entrada.Motivo.Trim();
+            var agora = DateTime.UtcNow;
 
             venda.Status = StatusVenda.Cancelada;
-            venda.CanceladaEm = DateTime.UtcNow;
+            venda.CanceladaEm = agora;
             venda.MotivoCancelamento = motivo;
             venda.CanceladaPorUsuarioId = string.IsNullOrWhiteSpace(usuarioId) ? null : usuarioId;
 
@@ -234,7 +250,21 @@ public class ServicoVenda : IServicoVenda
 
                 if (produto is not null)
                 {
+                    var estoqueAnterior = produto.Estoque;
                     produto.Estoque += item.Quantidade;
+
+                    _contexto.MovimentosEstoque.Add(new MovimentoEstoque
+                    {
+                        ProdutoId = produto.Id,
+                        Tipo = TiposMovimentoEstoque.EstornoVenda,
+                        Quantidade = item.Quantidade,
+                        EstoqueAnterior = estoqueAnterior,
+                        EstoqueAtual = produto.Estoque,
+                        ReferenciaId = venda.Id,
+                        UsuarioId = venda.CanceladaPorUsuarioId,
+                        Observacao = $"Estorno de venda ({motivo})",
+                        CriadoEm = agora,
+                    });
                 }
             }
 

@@ -1,24 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Package, Pencil, Plus, Search, Tag, Trash2, X } from "lucide-react-native";
+import { ArrowUpDown, History, Package, Pencil, Plus, Search, Tag, Trash2, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { useAvisos } from "../componentes/ui/Avisos";
 import { Botao } from "../componentes/ui/Botao";
-import { Campo, Rotulo } from "../componentes/ui/Campo";
+import { AreaTexto, Campo, Rotulo } from "../componentes/ui/Campo";
 import { Cartao } from "../componentes/ui/Cartao";
 import { Dialogo } from "../componentes/ui/Dialogo";
 import { Grade } from "../componentes/ui/Grade";
 import { Selo } from "../componentes/ui/Selo";
+import { Seletor } from "../componentes/ui/Seletor";
 import { CelulaTabela, LinhaTabela, Tabela } from "../componentes/ui/Tabela";
 import { TituloPagina } from "../componentes/ui/TituloPagina";
 import { api } from "../lib/api";
 import { useAutenticacao } from "../lib/autenticacao";
 import { chaves } from "../lib/consultas";
-import { moeda, paraNumero } from "../lib/formato";
+import { dataHora, moeda, paraNumero } from "../lib/formato";
 import { colunas, useLarguraConteudo } from "../lib/layout";
 import { ehGestao } from "../lib/permissoes";
-import { ConfiguracaoLoja, Produto } from "../lib/tipos";
+import { ConfiguracaoLoja, MovimentoEstoque, Produto } from "../lib/tipos";
 import { useTema } from "../tema/TemaProvider";
 import { espaco, fonte, raio } from "../tema/tokens";
 
@@ -29,6 +30,7 @@ type Formulario = {
   preco: string;
   precoCusto: string;
   estoque: string;
+  estoqueMinimo: string;
   codigoBarras: string;
 };
 
@@ -39,7 +41,18 @@ const formularioVazio: Formulario = {
   preco: "",
   precoCusto: "",
   estoque: "",
+  estoqueMinimo: "10",
   codigoBarras: "",
+};
+
+const rotulosMovimento: Record<string, string> = {
+  entrada: "Entrada",
+  saida: "Saída",
+  ajuste: "Ajuste",
+  venda: "Venda PDV",
+  estorno_venda: "Estorno Venda",
+  os: "Peça em OS",
+  estorno_os: "Devolução OS",
 };
 
 export default function TelaProdutos() {
@@ -56,6 +69,11 @@ export default function TelaProdutos() {
   const [dialogoEditar, setDialogoEditar] = useState(false);
   const [dialogoExcluir, setDialogoExcluir] = useState(false);
   const [dialogoRenomear, setDialogoRenomear] = useState(false);
+  const [dialogoAjuste, setDialogoAjuste] = useState(false);
+  const [dialogoHistorico, setDialogoHistorico] = useState(false);
+  const [tipoAjuste, setTipoAjuste] = useState<string>("entrada");
+  const [quantidadeAjuste, setQuantidadeAjuste] = useState("");
+  const [observacaoAjuste, setObservacaoAjuste] = useState("");
   const [categoriaRenomear, setCategoriaRenomear] = useState<string | null>(null);
   const [novoNomeCategoria, setNovoNomeCategoria] = useState("");
   const [selecionado, setSelecionado] = useState<Produto | null>(null);
@@ -63,9 +81,16 @@ export default function TelaProdutos() {
 
   const { data: produtos = [] } = useQuery<Produto[]>({ queryKey: chaves.produtos });
   const { data: configuracao } = useQuery<ConfiguracaoLoja>({ queryKey: chaves.configuracaoLoja });
+  const { data: movimentos = [], isLoading: carregandoMovimentos } = useQuery<MovimentoEstoque[]>({
+    queryKey: chaves.movimentosProduto(selecionado?.id ?? ""),
+    enabled: dialogoHistorico && Boolean(selecionado?.id),
+  });
 
   function invalidar() {
     clienteConsultas.invalidateQueries({ queryKey: chaves.produtos });
+    if (selecionado?.id) {
+      clienteConsultas.invalidateQueries({ queryKey: chaves.movimentosProduto(selecionado.id) });
+    }
   }
 
   const criar = useMutation({
@@ -81,6 +106,12 @@ export default function TelaProdutos() {
 
   const excluir = useMutation({
     mutationFn: (id: string) => api.remover(`/api/produtos/${id}`),
+    onSuccess: invalidar,
+  });
+
+  const ajustarEstoque = useMutation({
+    mutationFn: ({ id, dados }: { id: string; dados: { tipo: string; quantidade: number; observacao?: string } }) =>
+      api.criar<Produto>(`/api/produtos/${id}/ajuste-estoque`, dados),
     onSuccess: invalidar,
   });
 
@@ -139,6 +170,7 @@ export default function TelaProdutos() {
       preco: paraNumero(formulario.preco),
       precoCusto: formulario.precoCusto ? paraNumero(formulario.precoCusto) : 0,
       estoque: formulario.estoque ? Math.trunc(paraNumero(formulario.estoque)) : 0,
+      estoqueMinimo: formulario.estoqueMinimo ? Math.max(0, Math.trunc(paraNumero(formulario.estoqueMinimo))) : 10,
       codigoBarras: formulario.codigoBarras || null,
       imagem: selecionado?.imagem ?? null,
     };
@@ -199,6 +231,46 @@ export default function TelaProdutos() {
     } catch (erro) {
       avisar({
         titulo: "Erro ao atualizar",
+        descricao: erro instanceof Error ? erro.message : "Tente novamente",
+        variante: "perigo",
+      });
+    }
+  }
+
+  async function salvarAjusteEstoque() {
+    if (!selecionado) {
+      return;
+    }
+
+    const qtd = Math.trunc(paraNumero(quantidadeAjuste));
+    if ((tipoAjuste !== "ajuste" && qtd <= 0) || (tipoAjuste === "ajuste" && qtd < 0)) {
+      avisar({
+        titulo: "Quantidade inválida",
+        descricao: "Informe uma quantidade válida para o ajuste.",
+        variante: "perigo",
+      });
+      return;
+    }
+
+    try {
+      const atualizado = await ajustarEstoque.mutateAsync({
+        id: selecionado.id,
+        dados: {
+          tipo: tipoAjuste,
+          quantidade: qtd,
+          observacao: observacaoAjuste.trim() || undefined,
+        },
+      });
+      setDialogoAjuste(false);
+      setQuantidadeAjuste("");
+      setObservacaoAjuste("");
+      avisar({
+        titulo: "Estoque ajustado",
+        descricao: `${atualizado.nome}: saldo atual de ${atualizado.estoque} un.`,
+      });
+    } catch (erro) {
+      avisar({
+        titulo: "Erro ao ajustar estoque",
         descricao: erro instanceof Error ? erro.message : "Tente novamente",
         variante: "perigo",
       });
@@ -334,18 +406,29 @@ export default function TelaProdutos() {
             teclado="number-pad"
           />
         </View>
-        {mostrarCodigoBarras ? (
-          <View style={{ flex: 1, gap: espaco.sm }}>
-            <Rotulo>Código de Barras</Rotulo>
-            <Campo
-              testID={`input-${prefixo}barcode`}
-              valor={formulario.codigoBarras}
-              onChange={(texto) => setFormulario((atual) => ({ ...atual, codigoBarras: texto }))}
-              placeholder="7891234567890"
-            />
-          </View>
-        ) : null}
+        <View style={{ flex: 1, gap: espaco.sm }}>
+          <Rotulo>Estoque Mínimo (alerta)</Rotulo>
+          <Campo
+            testID={`input-${prefixo}min-stock`}
+            valor={formulario.estoqueMinimo}
+            onChange={(texto) => setFormulario((atual) => ({ ...atual, estoqueMinimo: texto }))}
+            placeholder="10"
+            teclado="number-pad"
+          />
+        </View>
       </View>
+
+      {mostrarCodigoBarras ? (
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Código de Barras</Rotulo>
+          <Campo
+            testID={`input-${prefixo}barcode`}
+            valor={formulario.codigoBarras}
+            onChange={(texto) => setFormulario((atual) => ({ ...atual, codigoBarras: texto }))}
+            placeholder="7891234567890"
+          />
+        </View>
+      ) : null}
     </>
   );
 
@@ -353,7 +436,7 @@ export default function TelaProdutos() {
     <View style={{ gap: espaco.xl }}>
       <TituloPagina
         titulo="Produtos"
-        descricao="Gerenciar catálogo de produtos"
+        descricao="Catálogo, estoque mínimo configurável e histórico de movimentações"
         acoes={
           <Botao
             testID="button-add-product"
@@ -473,30 +556,30 @@ export default function TelaProdutos() {
 
           <View style={{ borderWidth: 1, borderColor: cores.borda, borderRadius: raio.medio }}>
             <View style={{ paddingHorizontal: espaco.lg }}>
-              <Tabela larguraMinima={ehDesktop ? 900 : 780}>
+              <Tabela larguraMinima={ehDesktop ? 980 : 840}>
                 <LinhaTabela cabecalho>
                   <CelulaTabela cabecalho proporcao={1.2}>
                     SKU
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={2.4}>
+                  <CelulaTabela cabecalho proporcao={2.3}>
                     Produto
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={1.6}>
+                  <CelulaTabela cabecalho proporcao={1.5}>
                     Categoria
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={1.3}>
+                  <CelulaTabela cabecalho proporcao={1.2}>
                     Preço Custo
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={1.3}>
+                  <CelulaTabela cabecalho proporcao={1.2}>
                     Preço Venda
                   </CelulaTabela>
                   <CelulaTabela cabecalho proporcao={1}>
                     Margem
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={1}>
+                  <CelulaTabela cabecalho proporcao={1.1}>
                     Estoque
                   </CelulaTabela>
-                  <CelulaTabela cabecalho proporcao={1.2}>
+                  <CelulaTabela cabecalho proporcao={1.8}>
                     Ações
                   </CelulaTabela>
                 </LinhaTabela>
@@ -508,16 +591,16 @@ export default function TelaProdutos() {
                   return (
                     <LinhaTabela key={produto.id} testID={`row-product-${produto.id}`}>
                       <CelulaTabela proporcao={1.2}>{produto.sku}</CelulaTabela>
-                      <CelulaTabela proporcao={2.4} estiloTexto={{ fontWeight: "500" }}>
+                      <CelulaTabela proporcao={2.3} estiloTexto={{ fontWeight: "500" }}>
                         {produto.nome}
                       </CelulaTabela>
-                      <CelulaTabela proporcao={1.6}>
+                      <CelulaTabela proporcao={1.5}>
                         <Selo texto={produto.categoria} />
                       </CelulaTabela>
-                      <CelulaTabela proporcao={1.3} estiloTexto={{ color: cores.suaveTexto }}>
+                      <CelulaTabela proporcao={1.2} estiloTexto={{ color: cores.suaveTexto }}>
                         {moeda(custo)}
                       </CelulaTabela>
-                      <CelulaTabela proporcao={1.3} estiloTexto={{ fontWeight: "600" }}>
+                      <CelulaTabela proporcao={1.2} estiloTexto={{ fontWeight: "600" }}>
                         {moeda(produto.preco)}
                       </CelulaTabela>
                       <CelulaTabela proporcao={1}>
@@ -530,17 +613,42 @@ export default function TelaProdutos() {
                           <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>-</Text>
                         )}
                       </CelulaTabela>
-                      <CelulaTabela proporcao={1}>
-                        {configuracao?.alertaEstoqueBaixo !== false && produto.estoque < 10 ? (
-                          <Selo texto={String(produto.estoque)} variante="perigo" />
+                      <CelulaTabela proporcao={1.1}>
+                        {configuracao?.alertaEstoqueBaixo !== false && produto.estoqueBaixo ? (
+                          <Selo texto={`${produto.estoque} (mín ${produto.estoqueMinimo ?? 10})`} variante="perigo" />
                         ) : (
                           <Text style={{ color: cores.texto, fontSize: fonte.base, fontWeight: "500" }}>
                             {produto.estoque}
                           </Text>
                         )}
                       </CelulaTabela>
-                      <CelulaTabela proporcao={1.2}>
-                        <View style={{ flexDirection: "row", gap: espaco.sm, justifyContent: "center" }}>
+                      <CelulaTabela proporcao={1.8}>
+                        <View style={{ flexDirection: "row", gap: espaco.xs, justifyContent: "center" }}>
+                          {gestao ? (
+                            <Botao
+                              testID={`button-adjust-stock-${produto.id}`}
+                              variante="fantasma"
+                              tamanho="icone"
+                              onPress={() => {
+                                setSelecionado(produto);
+                                setTipoAjuste("entrada");
+                                setQuantidadeAjuste("");
+                                setObservacaoAjuste("");
+                                setDialogoAjuste(true);
+                              }}
+                              icone={<ArrowUpDown size={16} color={cores.texto} />}
+                            />
+                          ) : null}
+                          <Botao
+                            testID={`button-stock-history-${produto.id}`}
+                            variante="fantasma"
+                            tamanho="icone"
+                            onPress={() => {
+                              setSelecionado(produto);
+                              setDialogoHistorico(true);
+                            }}
+                            icone={<History size={16} color={cores.texto} />}
+                          />
                           <Botao
                             testID={`button-edit-${produto.id}`}
                             variante="fantasma"
@@ -554,6 +662,7 @@ export default function TelaProdutos() {
                                 preco: String(produto.preco),
                                 precoCusto: produto.precoCusto ? String(produto.precoCusto) : "",
                                 estoque: String(produto.estoque),
+                                estoqueMinimo: String(produto.estoqueMinimo ?? 10),
                                 codigoBarras: produto.codigoBarras ?? "",
                               });
                               setDialogoEditar(true);
@@ -626,6 +735,119 @@ export default function TelaProdutos() {
         }
       >
         {camposFormulario("edit-", true)}
+      </Dialogo>
+
+      <Dialogo
+        aberto={dialogoAjuste}
+        onFechar={() => setDialogoAjuste(false)}
+        titulo={`Ajustar Estoque — ${selecionado?.nome ?? ""}`}
+        descricao={`Estoque atual: ${selecionado?.estoque ?? 0} un.`}
+        testID="dialog-adjust-stock"
+        rodape={
+          <>
+            <Botao variante="contorno" titulo="Cancelar" onPress={() => setDialogoAjuste(false)} />
+            <Botao
+              testID="button-confirm-adjust-stock"
+              titulo="Confirmar Ajuste"
+              carregando={ajustarEstoque.isPending}
+              onPress={salvarAjusteEstoque}
+            />
+          </>
+        }
+      >
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Tipo de movimentação</Rotulo>
+          <Seletor
+            testID="select-stock-adjust-type"
+            valor={tipoAjuste}
+            onChange={setTipoAjuste}
+            opcoes={[
+              { valor: "entrada", rotulo: "Entrada (compra / reposição)" },
+              { valor: "saida", rotulo: "Saída (perda / avaria)" },
+              { valor: "ajuste", rotulo: "Ajuste exato (inventário)" },
+            ]}
+          />
+        </View>
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>
+            {tipoAjuste === "ajuste" ? "Novo saldo em estoque" : "Quantidade"}
+          </Rotulo>
+          <Campo
+            testID="input-stock-adjust-qty"
+            valor={quantidadeAjuste}
+            onChange={setQuantidadeAjuste}
+            placeholder="0"
+            teclado="number-pad"
+          />
+        </View>
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Observação / Nota Fiscal</Rotulo>
+          <AreaTexto
+            testID="input-stock-adjust-obs"
+            valor={observacaoAjuste}
+            onChange={setObservacaoAjuste}
+            placeholder="Ex: Compra NF 452, contagem de inventário..."
+          />
+        </View>
+      </Dialogo>
+
+      <Dialogo
+        aberto={dialogoHistorico}
+        onFechar={() => setDialogoHistorico(false)}
+        titulo={`Histórico — ${selecionado?.nome ?? ""}`}
+        descricao="Registro auditável de entradas, saídas, vendas, OS e ajustes"
+        testID="dialog-stock-history"
+        rodape={
+          <Botao variante="contorno" titulo="Fechar" onPress={() => setDialogoHistorico(false)} />
+        }
+      >
+        {carregandoMovimentos ? (
+          <Text style={{ color: cores.suaveTexto }}>Carregando histórico...</Text>
+        ) : movimentos.length === 0 ? (
+          <Text style={{ color: cores.suaveTexto }}>Nenhuma movimentação registrada para este produto.</Text>
+        ) : (
+          <View style={{ gap: espaco.sm }}>
+            {movimentos.slice(0, 30).map((mov) => (
+              <View
+                key={mov.id}
+                style={{
+                  borderWidth: 1,
+                  borderColor: cores.borda,
+                  borderRadius: raio.medio,
+                  padding: espaco.md,
+                  gap: espaco.xs,
+                }}
+              >
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Selo
+                    texto={rotulosMovimento[mov.tipo] ?? mov.tipo}
+                    variante={mov.quantidade >= 0 ? "primario" : "perigo"}
+                  />
+                  <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>
+                    {dataHora(mov.criadoEm)}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                  <Text
+                    style={{
+                      color: mov.quantidade >= 0 ? cores.grafico2 : cores.perigo,
+                      fontWeight: "700",
+                      fontSize: fonte.base,
+                    }}
+                  >
+                    {mov.quantidade > 0 ? `+${mov.quantidade}` : String(mov.quantidade)} un.
+                  </Text>
+                  <Text style={{ color: cores.texto, fontSize: fonte.sm }}>
+                    {`${mov.estoqueAnterior} → ${mov.estoqueAtual} un.`}
+                  </Text>
+                </View>
+                {mov.observacao ? (
+                  <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>{mov.observacao}</Text>
+                ) : null}
+              </View>
+            ))}
+          </View>
+        )}
       </Dialogo>
 
       <Dialogo

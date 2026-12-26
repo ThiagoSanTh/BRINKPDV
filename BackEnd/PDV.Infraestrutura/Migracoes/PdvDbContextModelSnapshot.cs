@@ -223,6 +223,59 @@ namespace PDV.Infraestrutura.Migracoes
                     b.ToTable("cash_movements", (string)null);
                 });
 
+            modelBuilder.Entity("PDV.Dominio.Entidades.MovimentoEstoque", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("EstoqueAnterior")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_stock");
+
+                    b.Property<int>("EstoqueAtual")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_stock");
+
+                    b.Property<string>("Observacao")
+                        .HasColumnType("text")
+                        .HasColumnName("observation");
+
+                    b.Property<string>("ProdutoId")
+                        .IsRequired()
+                        .HasColumnType("varchar")
+                        .HasColumnName("product_id");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("ReferenciaId")
+                        .HasColumnType("varchar")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<string>("UsuarioId")
+                        .HasColumnType("varchar")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CriadoEm");
+
+                    b.HasIndex("ProdutoId");
+
+                    b.ToTable("stock_movements", (string)null);
+                });
+
             modelBuilder.Entity("PDV.Dominio.Entidades.OrdemServico", b =>
                 {
                     b.Property<string>("Id")
@@ -378,6 +431,12 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasColumnType("integer")
                         .HasDefaultValue(0)
                         .HasColumnName("stock");
+
+                    b.Property<int>("EstoqueMinimo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(10)
+                        .HasColumnName("min_stock");
 
                     b.Property<string>("Imagem")
                         .HasColumnType("text")

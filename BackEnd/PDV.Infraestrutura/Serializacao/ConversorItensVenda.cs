@@ -28,6 +28,7 @@ public class ConversorItensVenda : ValueConverter<List<ItemVenda>, string>
             Name = item.Nome,
             Quantity = item.Quantidade,
             Price = item.PrecoUnitario,
+            CostPrice = item.PrecoCustoUnitario,
             Discount = item.Desconto,
         });
 
@@ -50,6 +51,7 @@ public class ConversorItensVenda : ValueConverter<List<ItemVenda>, string>
                 Nome = item.Name ?? string.Empty,
                 Quantidade = item.Quantity,
                 PrecoUnitario = item.Price,
+                PrecoCustoUnitario = item.CostPrice,
                 Desconto = item.Discount,
             })
             .ToList();
@@ -84,6 +86,7 @@ public class ComparadorItensVenda : ValueComparer<List<ItemVenda>>
                 a.Nome == b.Nome &&
                 a.Quantidade == b.Quantidade &&
                 a.PrecoUnitario == b.PrecoUnitario &&
+                a.PrecoCustoUnitario == b.PrecoCustoUnitario &&
                 a.Desconto == b.Desconto)
             .All(iguais => iguais);
     }
@@ -98,6 +101,7 @@ public class ComparadorItensVenda : ValueComparer<List<ItemVenda>>
             hash.Add(item.Nome);
             hash.Add(item.Quantidade);
             hash.Add(item.PrecoUnitario);
+            hash.Add(item.PrecoCustoUnitario);
             hash.Add(item.Desconto);
         }
 
@@ -110,6 +114,7 @@ public class ComparadorItensVenda : ValueComparer<List<ItemVenda>>
         Nome = item.Nome,
         Quantidade = item.Quantidade,
         PrecoUnitario = item.PrecoUnitario,
+        PrecoCustoUnitario = item.PrecoCustoUnitario,
         Desconto = item.Desconto,
     };
 }
@@ -127,6 +132,9 @@ internal sealed class ItemVendaPersistido
 
     [JsonPropertyName("price")]
     public decimal Price { get; set; }
+
+    [JsonPropertyName("costPrice")]
+    public decimal? CostPrice { get; set; }
 
     [JsonPropertyName("discount")]
     public decimal Discount { get; set; }

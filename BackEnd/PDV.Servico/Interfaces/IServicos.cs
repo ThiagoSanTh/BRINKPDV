@@ -18,6 +18,16 @@ public interface IServicoProduto
     Task<ProdutoDto?> AtualizarAsync(string id, ProdutoEntradaDto entrada, CancellationToken cancelamento = default);
 
     Task<bool> RemoverAsync(string id, CancellationToken cancelamento = default);
+
+    Task<ProdutoDto> AjustarEstoqueAsync(
+        string produtoId,
+        AjusteEstoqueEntradaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<MovimentoEstoqueDto>> ListarMovimentosAsync(
+        string produtoId,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoVenda

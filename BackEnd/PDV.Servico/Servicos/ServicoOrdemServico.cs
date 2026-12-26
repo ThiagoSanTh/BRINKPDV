@@ -68,16 +68,19 @@ public class ServicoOrdemServico : IServicoOrdemServico
         {
             var cliente = await ResolverClienteAsync(entrada, cancelamento);
             var status = StatusOrdemServico.Normalizar(entrada.Status);
+            var numero = await _repositorio.GerarProximoNumeroAsync(cancelamento);
+            var ordemId = Guid.NewGuid().ToString();
             var itensServico = await MontarItensAsync(entrada.ItensServico, cancelamento);
             var itensPeca = await MontarEReconciliarPecasAsync(
                 entrada.ItensPeca,
                 pecasAnteriores: [],
                 manterBaixa: StatusOrdemServico.ExigeBaixaEstoque(status),
                 reutilizarAnterioresQuandoNulo: false,
+                ordemId,
+                numero,
                 cancelamento);
 
             var valor = CalcularValor(entrada.Valor ?? 0m, itensServico, itensPeca);
-            var numero = await _repositorio.GerarProximoNumeroAsync(cancelamento);
             var hoje = DateOnly.FromDateTime(DateTime.Today);
             var marca = (entrada.Marca ?? string.Empty).Trim();
             var modelo = (entrada.Modelo ?? string.Empty).Trim();
@@ -92,6 +95,7 @@ public class ServicoOrdemServico : IServicoOrdemServico
 
             var ordem = new OrdemServico
             {
+                Id = ordemId,
                 Numero = numero,
                 ClienteId = cliente.Id,
                 Cliente = cliente.Nome,
@@ -189,6 +193,8 @@ public class ServicoOrdemServico : IServicoOrdemServico
                 existente.ItensPeca,
                 manterBaixa,
                 reutilizarAnterioresQuandoNulo: true,
+                existente.Id,
+                existente.Numero,
                 cancelamento);
 
             var valorBase = entrada.Valor ?? existente.Valor;
@@ -281,7 +287,20 @@ public class ServicoOrdemServico : IServicoOrdemServico
 
                 if (produto is not null)
                 {
+                    var estoqueAnterior = produto.Estoque;
                     produto.Estoque += peca.Quantidade;
+
+                    _contexto.MovimentosEstoque.Add(new MovimentoEstoque
+                    {
+                        ProdutoId = produto.Id,
+                        Tipo = TiposMovimentoEstoque.EstornoOs,
+                        Quantidade = peca.Quantidade,
+                        EstoqueAnterior = estoqueAnterior,
+                        EstoqueAtual = produto.Estoque,
+                        ReferenciaId = existente.Id,
+                        Observacao = $"Devolução de peça por exclusão da {existente.Numero}",
+                        CriadoEm = DateTime.UtcNow,
+                    });
                 }
             }
 
@@ -398,6 +417,8 @@ public class ServicoOrdemServico : IServicoOrdemServico
         List<ItemPecaOrdemServico> pecasAnteriores,
         bool manterBaixa,
         bool reutilizarAnterioresQuandoNulo,
+        string ordemId,
+        string numeroOs,
         CancellationToken cancelamento)
     {
         var jaBaixado = new Dictionary<string, int>();
@@ -494,11 +515,37 @@ public class ServicoOrdemServico : IServicoOrdemServico
                         $"Estoque insuficiente para a peça '{produto.Nome}'. Disponível: {produto.Estoque}.");
                 }
 
+                var estoqueAnterior = produto.Estoque;
                 produto.Estoque -= delta;
+
+                _contexto.MovimentosEstoque.Add(new MovimentoEstoque
+                {
+                    ProdutoId = produto.Id,
+                    Tipo = TiposMovimentoEstoque.OrdemServico,
+                    Quantidade = -delta,
+                    EstoqueAnterior = estoqueAnterior,
+                    EstoqueAtual = produto.Estoque,
+                    ReferenciaId = ordemId,
+                    Observacao = $"Peça utilizada na {numeroOs}",
+                    CriadoEm = DateTime.UtcNow,
+                });
             }
             else if (produto is not null)
             {
+                var estoqueAnterior = produto.Estoque;
                 produto.Estoque += -delta;
+
+                _contexto.MovimentosEstoque.Add(new MovimentoEstoque
+                {
+                    ProdutoId = produto.Id,
+                    Tipo = TiposMovimentoEstoque.EstornoOs,
+                    Quantidade = -delta,
+                    EstoqueAnterior = estoqueAnterior,
+                    EstoqueAtual = produto.Estoque,
+                    ReferenciaId = ordemId,
+                    Observacao = $"Devolução de peça da {numeroOs}",
+                    CriadoEm = DateTime.UtcNow,
+                });
             }
         }
 

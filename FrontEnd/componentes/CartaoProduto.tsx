@@ -12,6 +12,8 @@ export function CartaoProduto({
   nome,
   preco,
   estoque,
+  estoqueMinimo,
+  estoqueBaixo: estoqueBaixoProp,
   imagem,
   categoria,
   aoAdicionar,
@@ -22,6 +24,8 @@ export function CartaoProduto({
   nome: string;
   preco: number;
   estoque: number;
+  estoqueMinimo?: number;
+  estoqueBaixo?: boolean;
   imagem?: string | null;
   categoria?: string;
   aoAdicionar?: (id: string) => void;
@@ -29,7 +33,7 @@ export function CartaoProduto({
   alertaEstoqueBaixo?: boolean;
 }) {
   const { cores } = useTema();
-  const estoqueBaixo = alertaEstoqueBaixo && estoque < 10;
+  const estoqueBaixo = alertaEstoqueBaixo && (estoqueBaixoProp ?? estoque < (estoqueMinimo ?? 10));
 
   return (
     <Cartao testID={`card-product-${id}`} estilo={{ width: largura, overflow: "hidden" }}>

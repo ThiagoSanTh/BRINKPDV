@@ -95,6 +95,7 @@ public class RepositorioProduto : IRepositorioProduto
         existente.Preco = produto.Preco;
         existente.PrecoCusto = produto.PrecoCusto;
         existente.Estoque = produto.Estoque;
+        existente.EstoqueMinimo = produto.EstoqueMinimo;
         existente.CodigoBarras = produto.CodigoBarras;
         existente.Imagem = produto.Imagem;
 

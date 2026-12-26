@@ -6,7 +6,8 @@ public record ItemVendaDto(
     int Quantidade,
     decimal PrecoUnitario,
     decimal Desconto,
-    decimal Total);
+    decimal Total,
+    decimal? PrecoCustoUnitario = null);
 
 public record VendaDto(
     string Id,
