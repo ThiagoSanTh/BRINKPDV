@@ -263,6 +263,17 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasDefaultValue("Bom")
                         .HasColumnName("device_condition");
 
+                    b.Property<string>("FormaPagamento")
+                        .HasColumnType("text")
+                        .HasColumnName("payment_method");
+
+                    b.Property<string>("ItensPeca")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("parts_items")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<string>("ItensServico")
                         .IsRequired()
                         .HasColumnType("text")
@@ -287,6 +298,16 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasColumnType("text")
                         .HasColumnName("order_number");
 
+                    b.Property<bool>("Pago")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("paid");
+
+                    b.Property<DateTime?>("PagoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
                     b.Property<DateOnly>("Prazo")
                         .HasColumnType("date")
                         .HasColumnName("deadline");
@@ -310,6 +331,10 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasDefaultValue("Orçamento")
                         .HasColumnName("status");
 
+                    b.Property<string>("TecnicoUsuarioId")
+                        .HasColumnType("varchar")
+                        .HasColumnName("technician_user_id");
+
                     b.Property<string>("TipoAparelho")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -327,6 +352,8 @@ namespace PDV.Infraestrutura.Migracoes
 
                     b.HasIndex("Numero")
                         .IsUnique();
+
+                    b.HasIndex("TecnicoUsuarioId");
 
                     b.ToTable("service_orders", (string)null);
                 });

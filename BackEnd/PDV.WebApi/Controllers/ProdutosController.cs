@@ -19,6 +19,7 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<IReadOnlyList<ProdutoDto>>> Listar(
         [FromQuery] string? categoria,
         CancellationToken cancelamento)
@@ -27,6 +28,7 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet("categorias")]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<IReadOnlyList<CategoriaResumoDto>>> ListarCategorias(CancellationToken cancelamento)
     {
         return Ok(await _servico.ListarCategoriasAsync(cancelamento));
@@ -42,6 +44,7 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<ProdutoDto>> Obter(string id, CancellationToken cancelamento)
     {
         var produto = await _servico.ObterAsync(id, cancelamento);

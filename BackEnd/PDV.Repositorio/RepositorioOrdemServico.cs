@@ -151,6 +151,11 @@ public class RepositorioOrdemServico : IRepositorioOrdemServico
         existente.Prioridade = ordem.Prioridade;
         existente.Valor = ordem.Valor;
         existente.ItensServico = ordem.ItensServico;
+        existente.ItensPeca = ordem.ItensPeca;
+        existente.FormaPagamento = ordem.FormaPagamento;
+        existente.Pago = ordem.Pago;
+        existente.PagoEm = ordem.PagoEm;
+        existente.TecnicoUsuarioId = ordem.TecnicoUsuarioId;
         existente.Prazo = ordem.Prazo;
         existente.DataSaida = ordem.DataSaida;
 

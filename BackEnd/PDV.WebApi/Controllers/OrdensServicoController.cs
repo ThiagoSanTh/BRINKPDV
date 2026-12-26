@@ -59,4 +59,13 @@ public class OrdensServicoController : ControllerBase
         var removido = await _servico.RemoverAsync(id, cancelamento);
         return removido ? NoContent() : NotFound(new { mensagem = "Ordem de serviço não encontrada." });
     }
+
+    [HttpPost("{id}/notificar-whatsapp")]
+    public async Task<ActionResult<ResultadoWhatsAppDto>> NotificarWhatsApp(
+        string id,
+        [FromQuery] string? evento,
+        CancellationToken cancelamento)
+    {
+        return Ok(await _servico.NotificarWhatsAppAsync(id, evento, cancelamento));
+    }
 }

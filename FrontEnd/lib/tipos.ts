@@ -15,6 +15,16 @@ export type ItemOrdemServico = {
   total: number;
 };
 
+export type ItemPecaOrdemServico = {
+  produtoId: string;
+  nome: string;
+  quantidade: number;
+  precoUnitario: number;
+  precoCusto: number | null;
+  estoqueBaixado: boolean;
+  total: number;
+};
+
 export type BackupResumo = {
   format: string;
   version: number;
@@ -110,6 +120,11 @@ export type OrdemServico = {
   dataSaida: string | null;
   whatsApp?: ResultadoWhatsApp | null;
   itensServico: ItemOrdemServico[];
+  itensPeca?: ItemPecaOrdemServico[];
+  formaPagamento?: string | null;
+  pago?: boolean;
+  pagoEm?: string | null;
+  tecnicoUsuarioId?: string | null;
 };
 
 export type Usuario = {

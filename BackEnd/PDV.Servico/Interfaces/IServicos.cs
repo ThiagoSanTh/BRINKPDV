@@ -70,6 +70,11 @@ public interface IServicoOrdemServico
     Task<OrdemServicoDto?> AtualizarAsync(string id, OrdemServicoEntradaDto entrada, CancellationToken cancelamento = default);
 
     Task<bool> RemoverAsync(string id, CancellationToken cancelamento = default);
+
+    Task<ResultadoWhatsAppDto> NotificarWhatsAppAsync(
+        string id,
+        string? evento = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoCliente

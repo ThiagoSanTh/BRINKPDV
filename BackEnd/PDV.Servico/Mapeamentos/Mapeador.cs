@@ -65,6 +65,15 @@ public static class Mapeador
         item.ValorCobrado,
         item.Total);
 
+    public static ItemPecaOrdemServicoDto ParaDto(this ItemPecaOrdemServico item) => new(
+        item.ProdutoId,
+        item.Nome,
+        item.Quantidade,
+        item.PrecoUnitario,
+        item.PrecoCusto,
+        item.EstoqueBaixado,
+        item.Total);
+
     public static ServicoCatalogoDto ParaDto(this ServicoCatalogo servico) => new(
         servico.Id,
         servico.Nome,
@@ -92,7 +101,12 @@ public static class Mapeador
         ordem.Prazo,
         ordem.DataSaida,
         ordem.ItensServico.Select(item => item.ParaDto()).ToList(),
-        whatsapp);
+        whatsapp,
+        ordem.ItensPeca.Select(item => item.ParaDto()).ToList(),
+        ordem.FormaPagamento,
+        ordem.Pago,
+        ordem.PagoEm,
+        ordem.TecnicoUsuarioId);
 
     public static UsuarioDto ParaDto(this Usuario usuario) => new(
         usuario.Id,

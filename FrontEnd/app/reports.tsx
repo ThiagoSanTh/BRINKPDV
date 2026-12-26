@@ -18,7 +18,7 @@ import { chaves } from "../lib/consultas";
 import { moeda } from "../lib/formato";
 import { colunas, useLarguraConteudo } from "../lib/layout";
 import { podeVerRelatorios as podeVerRelatoriosFn } from "../lib/permissoes";
-import { Venda } from "../lib/tipos";
+import { OrdemServico, Venda } from "../lib/tipos";
 import { useTema } from "../tema/TemaProvider";
 import { espaco, fonte, raio } from "../tema/tokens";
 
@@ -55,9 +55,19 @@ export default function TelaRelatorios() {
     enabled: podeVerRelatorios,
   });
 
+  const { data: ordensServico = [] } = useQuery<OrdemServico[]>({
+    queryKey: chaves.ordensServico,
+    enabled: podeVerRelatorios,
+  });
+
   const vendas = useMemo(
     () => todasVendas.filter((venda) => venda.status !== "Cancelada"),
     [todasVendas],
+  );
+
+  const ordensEntregues = useMemo(
+    () => ordensServico.filter((os) => os.status === "Entregue" || os.status === "Concluída"),
+    [ordensServico],
   );
 
   const vendasFiltradas = useMemo(() => {
@@ -74,6 +84,21 @@ export default function TelaRelatorios() {
       return criacao >= de && criacao <= ate;
     });
   }, [vendas, periodo]);
+
+  const ordensFiltradas = useMemo(() => {
+    if (!periodo) {
+      return ordensEntregues;
+    }
+
+    const de = new Date(periodo.inicio);
+    const ate = new Date(periodo.fim);
+    ate.setHours(23, 59, 59, 999);
+
+    return ordensEntregues.filter((os) => {
+      const refData = new Date(`${(os.dataSaida || os.data).slice(0, 10)}T12:00:00`);
+      return refData >= de && refData <= ate;
+    });
+  }, [ordensEntregues, periodo]);
 
   const dadosGrafico = useMemo(() => {
     const ultimosSete = Array.from({ length: 7 }, (_, indice) => {
@@ -135,6 +160,8 @@ export default function TelaRelatorios() {
   }, [vendasFiltradas]);
 
   const totalPeriodo = vendasFiltradas.reduce((soma, venda) => soma + venda.total, 0);
+  const receitaOsPeriodo = ordensFiltradas.reduce((soma, os) => soma + os.valor, 0);
+  const receitaGeralPeriodo = totalPeriodo + receitaOsPeriodo;
   const transacoes = vendasFiltradas.length;
   const ticket = transacoes > 0 ? totalPeriodo / transacoes : 0;
   const quantidadeProdutos = produtos.reduce((soma, item) => soma + item.quantidade, 0);
@@ -149,19 +176,34 @@ export default function TelaRelatorios() {
       return data >= primeiro && data <= ultimo;
     });
 
+    const osDoMes = ordensEntregues.filter((os) => {
+      const data = new Date(`${(os.dataSaida || os.data).slice(0, 10)}T12:00:00`);
+      return data >= primeiro && data <= ultimo;
+    });
+
     const porForma = doMes.reduce<Record<string, number>>((acumulado, venda) => {
       acumulado[venda.formaPagamento] = (acumulado[venda.formaPagamento] ?? 0) + venda.total;
       return acumulado;
     }, {});
 
+    osDoMes.forEach((os) => {
+      const forma = os.formaPagamento || "Dinheiro";
+      porForma[forma] = (porForma[forma] ?? 0) + os.valor;
+    });
+
+    const vendasMes = doMes.reduce((soma, venda) => soma + venda.total, 0);
+    const osMes = osDoMes.reduce((soma, os) => soma + os.valor, 0);
+
     return {
-      total: doMes.reduce((soma, venda) => soma + venda.total, 0),
+      vendasTotal: vendasMes,
+      osTotal: osMes,
+      total: vendasMes + osMes,
       credito: porForma["Crédito"] ?? 0,
       debito: porForma["Débito"] ?? 0,
       pix: porForma.PIX ?? 0,
       dinheiro: porForma.Dinheiro ?? 0,
     };
-  }, [vendas]);
+  }, [vendas, ordensEntregues]);
 
   function percentual(valor: number) {
     return mensal.total > 0 ? ((valor / mensal.total) * 100).toFixed(1) : "0.0";
@@ -403,9 +445,15 @@ export default function TelaRelatorios() {
                 Resumo do Período
               </Text>
 
-              <LinhaResumo titulo="Total de Vendas" valor={moeda(totalPeriodo)} destaque separador />
-              <LinhaResumo titulo="Total de Transações" valor={String(transacoes)} separador />
-              <LinhaResumo titulo="Ticket Médio" valor={moeda(ticket)} separador />
+              <LinhaResumo titulo="Receita Total Geral" valor={moeda(receitaGeralPeriodo)} destaque separador />
+              <LinhaResumo titulo="Vendas PDV" valor={moeda(totalPeriodo)} separador />
+              <LinhaResumo
+                titulo={`Ordens de Serviço Entregues (${ordensFiltradas.length})`}
+                valor={moeda(receitaOsPeriodo)}
+                separador
+              />
+              <LinhaResumo titulo="Transações PDV" valor={String(transacoes)} separador />
+              <LinhaResumo titulo="Ticket Médio PDV" valor={moeda(ticket)} separador />
               <LinhaResumo titulo="Produtos Vendidos" valor={String(quantidadeProdutos)} />
             </View>
           </Cartao>,
@@ -454,8 +502,20 @@ export default function TelaRelatorios() {
 
           <View style={{ borderTopWidth: 1, borderTopColor: cores.borda, paddingTop: espaco.xl, gap: espaco.lg }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Vendas PDV no Mês:</Text>
               <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
-                Total do Mês:
+                {moeda(mensal.vendasTotal)}
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Ordens de Serviço no Mês:</Text>
+              <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+                {moeda(mensal.osTotal)}
+              </Text>
+            </View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+                Total Geral do Mês:
               </Text>
               <Text
                 testID="text-monthly-total"

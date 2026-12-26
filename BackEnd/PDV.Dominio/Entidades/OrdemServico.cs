@@ -17,6 +17,11 @@ public class OrdemServico
     public string Prioridade { get; set; } = PrioridadesOrdemServico.Media;
     public decimal Valor { get; set; }
     public List<ItemOrdemServico> ItensServico { get; set; } = [];
+    public List<ItemPecaOrdemServico> ItensPeca { get; set; } = [];
+    public string? FormaPagamento { get; set; }
+    public bool Pago { get; set; }
+    public DateTime? PagoEm { get; set; }
+    public string? TecnicoUsuarioId { get; set; }
     public DateOnly Data { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public DateOnly Prazo { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
     public DateOnly? DataSaida { get; set; }
@@ -67,6 +72,12 @@ public static class StatusOrdemServico
 
     public static bool EstaEmAndamento(string status) =>
         !EstaEncerrada(Normalizar(status));
+
+    public static bool ExigeBaixaEstoque(string status)
+    {
+        var normalizado = Normalizar(status);
+        return normalizado is EmAndamento or ProntoParaRetirada or Entregue;
+    }
 }
 
 public static class PrioridadesOrdemServico

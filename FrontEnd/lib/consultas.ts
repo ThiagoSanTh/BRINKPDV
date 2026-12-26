@@ -23,6 +23,7 @@ export const chaves = {
   clientes: ["/api/clientes"],
   historicoCliente: (id: string) => ["/api/clientes/", id, "/ordens"],
   usuarios: ["/api/usuarios"],
+  tecnicos: ["/api/usuarios/tecnicos"],
   configuracaoLoja: ["/api/configuracao-loja"],
   caixa: ["/api/caixa"],
 };

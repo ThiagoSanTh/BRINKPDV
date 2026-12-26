@@ -115,7 +115,8 @@ public class Fase1SegurancaEstabilidadeTests
         var servico = new ServicoOrdemServico(
             new RepositorioOrdemServico(contexto),
             new RepositorioCliente(contexto),
-            new RepositorioServico(contexto));
+            new RepositorioServico(contexto),
+            contexto);
 
         var os1 = await servico.CriarAsync(new OrdemServicoEntradaDto
         {
