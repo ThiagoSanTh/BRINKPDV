@@ -36,7 +36,10 @@
 ## Tipografia
 
 - **Principal (interface e títulos):** `Archivo` (pesos `400` a `800`, fallback `system-ui`).
-- **Monoespaçada (números, códigos, cupom e nota de OS):** `IBM Plex Mono` (fallback `"Courier New", Courier, monospace`).
+- **Monoespaçada (números, códigos, cupom e nota de OS):** `IBM Plex Mono` (pesos `400` a `600`, fallback `"Courier New", Courier, monospace`).
+- **Carregamento multiplataforma:**
+  - **Web / PWA:** Google Fonts em `FrontEnd/app/+html.tsx` com `preconnect`.
+  - **Android e iOS:** pacote `expo-font` com `@expo-google-fonts/archivo` e `@expo-google-fonts/ibm-plex-mono` (embutidas em tempo de build via plugin `expo-font` em `FrontEnd/app.json` e carregadas em runtime via `useFonts` em `FrontEnd/app/_layout.tsx` para suporte ao Expo Go).
 - Tokens exportados em `FrontEnd/tema/tokens.ts` via `familia`.
 
 ## Tom de voz

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 export function Seletor<T extends string>({
   valor,
@@ -41,7 +41,11 @@ export function Seletor<T extends string>({
         }}
       >
         <Text
-          style={{ color: selecionada ? cores.texto : cores.suaveTexto, fontSize: fonte.base }}
+          style={{
+            color: selecionada ? cores.texto : cores.suaveTexto,
+            fontFamily: familia.principal,
+            fontSize: fonte.base,
+          }}
           numberOfLines={1}
         >
           {selecionada?.rotulo ?? placeholder}
@@ -88,7 +92,15 @@ export function Seletor<T extends string>({
                     paddingVertical: espaco.md,
                   }}
                 >
-                  <Text style={{ color: cores.texto, fontSize: fonte.base }}>{opcao.rotulo}</Text>
+                  <Text
+                    style={{
+                      color: cores.texto,
+                      fontFamily: familia.principal,
+                      fontSize: fonte.base,
+                    }}
+                  >
+                    {opcao.rotulo}
+                  </Text>
                   {opcao.valor === valor ? <Check size={16} color={cores.primaria} /> : null}
                 </Pressable>
               ))}

@@ -10,7 +10,7 @@ import { useAvisos } from "../componentes/ui/Avisos";
 import { ErroApi } from "../lib/api";
 import { useAutenticacao } from "../lib/autenticacao";
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, raio } from "../tema/tokens";
+import { espaco, familia, fonte, raio } from "../tema/tokens";
 
 export default function TelaLogin() {
   const { cores } = useTema();
@@ -68,8 +68,19 @@ export default function TelaLogin() {
             >
               <LogoBrink tamanho={44} cor={cores.marca} />
             </View>
-            <Text style={{ color: cores.texto, fontSize: fonte.xxxl, fontWeight: "800" }}>BRINKPDV</Text>
-            <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Venda. Conserta. Controla.</Text>
+            <Text
+              style={{
+                color: cores.texto,
+                fontFamily: familia.principal,
+                fontSize: fonte.xxxl,
+                fontWeight: "800",
+              }}
+            >
+              BRINKPDV
+            </Text>
+            <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.base }}>
+              Venda. Conserta. Controla.
+            </Text>
           </View>
 
           <View style={{ gap: espaco.lg }}>

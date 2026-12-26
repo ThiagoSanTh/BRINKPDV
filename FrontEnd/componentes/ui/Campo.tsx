@@ -2,13 +2,22 @@ import { useState } from "react";
 import { KeyboardTypeOptions, StyleProp, Text, TextInput, View, ViewStyle } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte, raio } from "../../tema/tokens";
+import { espaco, familia, fonte, raio } from "../../tema/tokens";
 
 export function Rotulo({ children }: { children: React.ReactNode }) {
   const { cores } = useTema();
 
   return (
-    <Text style={{ color: cores.texto, fontSize: fonte.base, fontWeight: "500" }}>{children}</Text>
+    <Text
+      style={{
+        color: cores.texto,
+        fontFamily: familia.principal,
+        fontSize: fonte.base,
+        fontWeight: "500",
+      }}
+    >
+      {children}
+    </Text>
   );
 }
 
@@ -81,6 +90,7 @@ export function Campo({
         style={{
           flex: 1,
           color: cores.texto,
+          fontFamily: familia.principal,
           fontSize: fonte.base,
           paddingVertical: multilinhas ? espaco.xs : 0,
           minHeight: multilinhas ? 72 : 38,

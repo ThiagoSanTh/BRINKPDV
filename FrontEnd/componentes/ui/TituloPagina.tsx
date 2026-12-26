@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
 import { useTema } from "../../tema/TemaProvider";
-import { espaco, fonte } from "../../tema/tokens";
+import { espaco, familia, fonte } from "../../tema/tokens";
 
 export function TituloPagina({
   titulo,
@@ -26,12 +26,19 @@ export function TituloPagina({
       <View style={{ gap: espaco.xs, flex: 1 }}>
         <Text
           testID="text-page-title"
-          style={{ color: cores.texto, fontSize: fonte.xxxl, fontWeight: "700" }}
+          style={{
+            color: cores.texto,
+            fontFamily: familia.principal,
+            fontSize: fonte.xxxl,
+            fontWeight: "700",
+          }}
         >
           {titulo}
         </Text>
         {descricao ? (
-          <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>{descricao}</Text>
+          <Text style={{ color: cores.suaveTexto, fontFamily: familia.principal, fontSize: fonte.base }}>
+            {descricao}
+          </Text>
         ) : null}
       </View>
       {acoes ? (
@@ -45,6 +52,15 @@ export function SubTitulo({ children }: { children: React.ReactNode }) {
   const { cores } = useTema();
 
   return (
-    <Text style={{ color: cores.texto, fontSize: fonte.xl, fontWeight: "600" }}>{children}</Text>
+    <Text
+      style={{
+        color: cores.texto,
+        fontFamily: familia.principal,
+        fontSize: fonte.xl,
+        fontWeight: "600",
+      }}
+    >
+      {children}
+    </Text>
   );
 }

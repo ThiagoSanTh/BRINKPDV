@@ -15,7 +15,7 @@ import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { useAutenticacao } from "../lib/autenticacao";
 import { podeAcessarRota } from "../lib/permissoes";
 import { useTema } from "../tema/TemaProvider";
-import { espaco, fonte, larguraBarraLateral, raio } from "../tema/tokens";
+import { espaco, familia, fonte, larguraBarraLateral, raio } from "../tema/tokens";
 import { LogoBrink } from "./LogoBrink";
 
 export const itensMenu = [
@@ -90,10 +90,23 @@ export function BarraLateral({
           </View>
         )}
         <View>
-          <Text style={{ color: cores.barraLateralTexto, fontSize: fonte.lg, fontWeight: "800" }}>
+          <Text
+            style={{
+              color: cores.barraLateralTexto,
+              fontFamily: familia.principal,
+              fontSize: fonte.lg,
+              fontWeight: "800",
+            }}
+          >
             BRINKPDV
           </Text>
-          <Text style={{ color: cores.barraLateralTextoSuave, fontSize: fonte.xs }}>
+          <Text
+            style={{
+              color: cores.barraLateralTextoSuave,
+              fontFamily: familia.principal,
+              fontSize: fonte.xs,
+            }}
+          >
             Venda • Oficina • Caixa
           </Text>
         </View>
@@ -103,6 +116,7 @@ export function BarraLateral({
         <Text
           style={{
             color: cores.barraLateralTextoSuave,
+            fontFamily: familia.principal,
             fontSize: fonte.xs,
             fontWeight: "600",
             paddingHorizontal: espaco.sm,
@@ -148,6 +162,7 @@ export function BarraLateral({
               <Text
                 style={{
                   color: ativo ? cores.barraLateralDestaqueTexto : cores.barraLateralTexto,
+                  fontFamily: familia.principal,
                   fontSize: fonte.base,
                   fontWeight: ativo ? "700" : "500",
                 }}
