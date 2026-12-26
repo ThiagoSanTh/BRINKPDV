@@ -20,6 +20,23 @@ public record ResultadoWhatsAppDto(
     string? UrlWhatsApp,
     string Mensagem);
 
+public record ItemPecaOrdemServicoDto(
+    string ProdutoId,
+    string Nome,
+    int Quantidade,
+    decimal PrecoUnitario,
+    decimal? PrecoCusto,
+    bool EstoqueBaixado,
+    decimal Total);
+
+public class ItemPecaOrdemServicoEntradaDto
+{
+    public string ProdutoId { get; set; } = string.Empty;
+    public string? Nome { get; set; }
+    public int Quantidade { get; set; } = 1;
+    public decimal? PrecoUnitario { get; set; }
+}
+
 public record OrdemServicoDto(
     string Id,
     string Numero,
@@ -39,7 +56,15 @@ public record OrdemServicoDto(
     DateOnly Prazo,
     DateOnly? DataSaida,
     IReadOnlyList<ItemOrdemServicoDto> ItensServico,
-    ResultadoWhatsAppDto? WhatsApp = null);
+    ResultadoWhatsAppDto? WhatsApp = null,
+    IReadOnlyList<ItemPecaOrdemServicoDto>? ItensPeca = null,
+    string? FormaPagamento = null,
+    bool Pago = false,
+    DateTime? PagoEm = null,
+    string? TecnicoUsuarioId = null)
+{
+    public IReadOnlyList<ItemPecaOrdemServicoDto> ItensPeca { get; init; } = ItensPeca ?? [];
+}
 
 public class OrdemServicoEntradaDto
 {
@@ -54,8 +79,11 @@ public class OrdemServicoEntradaDto
     public string? Problema { get; set; }
     public string? Status { get; set; }
     public string? Prioridade { get; set; }
-    public decimal Valor { get; set; }
+    public decimal? Valor { get; set; }
     public List<ItemOrdemServicoEntradaDto>? ItensServico { get; set; }
+    public List<ItemPecaOrdemServicoEntradaDto>? ItensPeca { get; set; }
+    public string? FormaPagamento { get; set; }
+    public string? TecnicoUsuarioId { get; set; }
     public DateOnly? Prazo { get; set; }
     public DateOnly? DataSaida { get; set; }
 }

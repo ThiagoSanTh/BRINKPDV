@@ -95,6 +95,31 @@ public class OrdemServicoMapeamento : IEntityTypeConfiguration<OrdemServico>
             .HasConversion(new ConversorItensOrdemServico(), new ComparadorItensOrdemServico())
             .IsRequired();
 
+        builder.Property(ordem => ordem.ItensPeca)
+            .HasColumnName("parts_items")
+            .HasColumnType("text")
+            .HasDefaultValueSql("'[]'")
+            .HasConversion(new ConversorItensPecaOrdemServico(), new ComparadorItensPecaOrdemServico())
+            .IsRequired();
+
+        builder.Property(ordem => ordem.FormaPagamento)
+            .HasColumnName("payment_method")
+            .HasColumnType("text");
+
+        builder.Property(ordem => ordem.Pago)
+            .HasColumnName("paid")
+            .HasColumnType("boolean")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(ordem => ordem.PagoEm)
+            .HasColumnName("paid_at")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(ordem => ordem.TecnicoUsuarioId)
+            .HasColumnName("technician_user_id")
+            .HasColumnType("varchar");
+
         builder.Property(ordem => ordem.Data)
             .HasColumnName("date")
             .HasColumnType("date")
@@ -111,5 +136,6 @@ public class OrdemServicoMapeamento : IEntityTypeConfiguration<OrdemServico>
 
         builder.HasIndex(ordem => ordem.Numero).IsUnique();
         builder.HasIndex(ordem => ordem.ClienteId);
+        builder.HasIndex(ordem => ordem.TecnicoUsuarioId);
     }
 }

@@ -81,6 +81,47 @@ public class RepositorioOrdemServico : IRepositorioOrdemServico
         return await _contexto.OrdensServico.CountAsync(cancelamento);
     }
 
+    public async Task<string> GerarProximoNumeroAsync(CancellationToken cancelamento = default)
+    {
+        if (_contexto.Database.IsRelational())
+        {
+            while (true)
+            {
+                var proximo = await _contexto.Database
+                    .SqlQueryRaw<long>("SELECT nextval('service_order_number_seq') AS \"Value\"")
+                    .SingleAsync(cancelamento);
+
+                var candidato = $"OS-{proximo:D4}";
+                var existe = await _contexto.OrdensServico
+                    .AnyAsync(ordem => ordem.Numero == candidato, cancelamento);
+
+                if (!existe)
+                {
+                    return candidato;
+                }
+            }
+        }
+
+        var numeros = await _contexto.OrdensServico
+            .AsNoTracking()
+            .Select(ordem => ordem.Numero)
+            .ToListAsync(cancelamento);
+
+        long maior = 0;
+
+        foreach (var numero in numeros)
+        {
+            if (numero.StartsWith("OS-", StringComparison.OrdinalIgnoreCase)
+                && long.TryParse(numero[3..], out var valor)
+                && valor > maior)
+            {
+                maior = valor;
+            }
+        }
+
+        return $"OS-{maior + 1:D4}";
+    }
+
     public async Task<OrdemServico> CriarAsync(OrdemServico ordem, CancellationToken cancelamento = default)
     {
         _contexto.OrdensServico.Add(ordem);
@@ -110,6 +151,11 @@ public class RepositorioOrdemServico : IRepositorioOrdemServico
         existente.Prioridade = ordem.Prioridade;
         existente.Valor = ordem.Valor;
         existente.ItensServico = ordem.ItensServico;
+        existente.ItensPeca = ordem.ItensPeca;
+        existente.FormaPagamento = ordem.FormaPagamento;
+        existente.Pago = ordem.Pago;
+        existente.PagoEm = ordem.PagoEm;
+        existente.TecnicoUsuarioId = ordem.TecnicoUsuarioId;
         existente.Prazo = ordem.Prazo;
         existente.DataSaida = ordem.DataSaida;
 

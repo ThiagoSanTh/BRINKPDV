@@ -9,16 +9,21 @@ import { Botao } from "../../componentes/ui/Botao";
 import { AreaTexto, Campo, Rotulo } from "../../componentes/ui/Campo";
 import { Cartao } from "../../componentes/ui/Cartao";
 import { Dialogo } from "../../componentes/ui/Dialogo";
+import { Selo } from "../../componentes/ui/Selo";
 import { Seletor } from "../../componentes/ui/Seletor";
 import { TituloPagina } from "../../componentes/ui/TituloPagina";
 import { api } from "../../lib/api";
+import { useAutenticacao } from "../../lib/autenticacao";
 import { chaves } from "../../lib/consultas";
 import { moeda, paraNumero } from "../../lib/formato";
 import {
   Cliente,
   OrdemServico,
+  Produto,
   Servico,
+  Usuario,
   estadosAparelho,
+  formasPagamento,
   marcasAparelho,
   prioridadesOrdemServico,
   statusOrdemServico,
@@ -34,9 +39,19 @@ type ItemFormulario = {
   valorCobrado: string;
 };
 
+type ItemPecaFormulario = {
+  produtoId: string;
+  nome: string;
+  quantidade: string;
+  precoUnitario: string;
+  estoqueDisponivel: number;
+  estoqueBaixado: boolean;
+};
+
 export default function TelaNovaOrdemServico() {
   const { cores, ehDesktop } = useTema();
   const { avisar } = useAvisos();
+  const { usuario } = useAutenticacao();
   const roteador = useRouter();
   const clienteConsultas = useQueryClient();
   const { clienteId: clienteIdParam, id: idParam } = useLocalSearchParams<{
@@ -48,6 +63,8 @@ export default function TelaNovaOrdemServico() {
 
   const { data: clientes = [] } = useQuery<Cliente[]>({ queryKey: chaves.clientes });
   const { data: servicos = [] } = useQuery<Servico[]>({ queryKey: chaves.servicos });
+  const { data: produtos = [] } = useQuery<Produto[]>({ queryKey: chaves.produtos });
+  const { data: tecnicos = [] } = useQuery<Usuario[]>({ queryKey: chaves.tecnicos });
   const { data: ordemAtual } = useQuery<OrdemServico>({
     queryKey: ["/api/ordens-servico/", idEdicao],
     enabled: editando,
@@ -67,9 +84,13 @@ export default function TelaNovaOrdemServico() {
   const [status, setStatus] = useState<string>("Orçamento");
   const [prazo, setPrazo] = useState("");
   const [valor, setValor] = useState("");
+  const [formaPagamento, setFormaPagamento] = useState<string>("__nenhuma__");
+  const [tecnicoUsuarioId, setTecnicoUsuarioId] = useState<string>("__nenhum__");
   const [confirmarExclusao, setConfirmarExclusao] = useState(false);
   const [servicoSelecionado, setServicoSelecionado] = useState<string | null>(null);
   const [itensServico, setItensServico] = useState<ItemFormulario[]>([]);
+  const [produtoSelecionado, setProdutoSelecionado] = useState<string | null>(null);
+  const [itensPeca, setItensPeca] = useState<ItemPecaFormulario[]>([]);
 
   useEffect(() => {
     const id = Array.isArray(clienteIdParam) ? clienteIdParam[0] : clienteIdParam;
@@ -79,6 +100,12 @@ export default function TelaNovaOrdemServico() {
       setClienteId(id);
     }
   }, [clienteIdParam, editando]);
+
+  useEffect(() => {
+    if (!editando && usuario?.funcao === "Técnico" && tecnicoUsuarioId === "__nenhum__") {
+      setTecnicoUsuarioId(usuario.id);
+    }
+  }, [editando, usuario, tecnicoUsuarioId]);
 
   useEffect(() => {
     if (editando || clienteId || clientes.length === 0) {
@@ -108,6 +135,8 @@ export default function TelaNovaOrdemServico() {
     setStatus(ordemAtual.status);
     setPrazo(ordemAtual.prazo?.slice(0, 10) ?? "");
     setValor(String(ordemAtual.valor ?? 0).replace(".", ","));
+    setFormaPagamento(ordemAtual.formaPagamento || "__nenhuma__");
+    setTecnicoUsuarioId(ordemAtual.tecnicoUsuarioId || "__nenhum__");
     setItensServico(
       (ordemAtual.itensServico ?? []).map((item) => ({
         servicoId: item.servicoId,
@@ -116,7 +145,20 @@ export default function TelaNovaOrdemServico() {
         valorCobrado: String(item.valorCobrado).replace(".", ","),
       })),
     );
-  }, [ordemAtual]);
+    setItensPeca(
+      (ordemAtual.itensPeca ?? []).map((item) => {
+        const cadastro = produtos.find((p) => p.id === item.produtoId);
+        return {
+          produtoId: item.produtoId,
+          nome: item.nome,
+          quantidade: String(item.quantidade),
+          precoUnitario: String(item.precoUnitario).replace(".", ","),
+          estoqueDisponivel: cadastro?.estoque ?? 0,
+          estoqueBaixado: item.estoqueBaixado,
+        };
+      }),
+    );
+  }, [ordemAtual, produtos]);
 
   const opcoesServicos = useMemo(
     () =>
@@ -126,40 +168,73 @@ export default function TelaNovaOrdemServico() {
     [servicos],
   );
 
-  const totalItens = useMemo(
+  const opcoesProdutos = useMemo(
+    () =>
+      produtos.map((produto) => ({
+        valor: produto.id,
+        rotulo: `${produto.nome} (Est: ${produto.estoque}) — ${moeda(produto.preco)}`,
+      })),
+    [produtos],
+  );
+
+  const opcoesTecnicos = useMemo(
+    () => [
+      { valor: "__nenhum__", rotulo: "Não atribuído" },
+      ...tecnicos.map((tec) => ({ valor: tec.id, rotulo: `${tec.nomeUsuario} (${tec.funcao})` })),
+    ],
+    [tecnicos],
+  );
+
+  const opcoesPagamento = useMemo(
+    () => [
+      { valor: "__nenhuma__", rotulo: "Definir na entrega" },
+      ...formasPagamento.map((f) => ({ valor: f, rotulo: f })),
+    ],
+    [],
+  );
+
+  const totalItensServico = useMemo(
     () => itensServico.reduce((soma, item) => soma + paraNumero(item.valorCobrado || "0"), 0),
     [itensServico],
   );
 
-  const valorCalculado = itensServico.length > 0 ? totalItens : paraNumero(valor);
+  const totalItensPeca = useMemo(
+    () =>
+      itensPeca.reduce((soma, item) => {
+        const qtd = Math.max(1, Math.floor(paraNumero(item.quantidade || "1")));
+        return soma + qtd * paraNumero(item.precoUnitario || "0");
+      }, 0),
+    [itensPeca],
+  );
+
+  const temItens = itensServico.length > 0 || itensPeca.length > 0;
+  const valorCalculado = temItens ? totalItensServico + totalItensPeca : paraNumero(valor);
 
   const opcoesClientes = useMemo(
     () => clientes.map((cliente) => ({ valor: cliente.id, rotulo: `${cliente.nome} — ${cliente.telefone}` })),
     [clientes],
   );
 
+  function invalidarConsultas() {
+    clienteConsultas.invalidateQueries({ queryKey: chaves.ordensServico });
+    clienteConsultas.invalidateQueries({ queryKey: chaves.clientes });
+    clienteConsultas.invalidateQueries({ queryKey: chaves.produtos });
+    clienteConsultas.invalidateQueries({ queryKey: chaves.caixa });
+  }
+
   const criar = useMutation({
     mutationFn: (dados: unknown) => api.criar<OrdemServico>("/api/ordens-servico", dados),
-    onSuccess: () => {
-      clienteConsultas.invalidateQueries({ queryKey: chaves.ordensServico });
-      clienteConsultas.invalidateQueries({ queryKey: chaves.clientes });
-    },
+    onSuccess: invalidarConsultas,
   });
 
   const atualizar = useMutation({
     mutationFn: (dados: unknown) => api.atualizar<OrdemServico>(`/api/ordens-servico/${idEdicao}`, dados),
-    onSuccess: () => {
-      clienteConsultas.invalidateQueries({ queryKey: chaves.ordensServico });
-      clienteConsultas.invalidateQueries({ queryKey: chaves.clientes });
-    },
+    onSuccess: invalidarConsultas,
   });
 
   const excluir = useMutation({
     mutationFn: () => api.remover(`/api/ordens-servico/${idEdicao}`),
-    onSuccess: () => {
-      clienteConsultas.invalidateQueries({ queryKey: chaves.ordensServico });
-      clienteConsultas.invalidateQueries({ queryKey: chaves.clientes });
-    },
+    onSuccess: invalidarConsultas,
   });
 
   function preencherCliente(id: string) {
@@ -222,6 +297,54 @@ export default function TelaNovaOrdemServico() {
     );
   }
 
+  function adicionarPeca() {
+    if (!produtoSelecionado) {
+      avisar({
+        titulo: "Selecione uma peça",
+        descricao: "Escolha um produto do estoque para adicionar à OS.",
+        variante: "perigo",
+      });
+      return;
+    }
+
+    const produto = produtos.find((item) => item.id === produtoSelecionado);
+    if (!produto) {
+      return;
+    }
+
+    if (itensPeca.some((item) => item.produtoId === produto.id)) {
+      avisar({
+        titulo: "Peça já adicionada",
+        descricao: "Altere a quantidade diretamente no item já adicionado.",
+        variante: "perigo",
+      });
+      return;
+    }
+
+    setItensPeca((atual) => [
+      ...atual,
+      {
+        produtoId: produto.id,
+        nome: produto.nome,
+        quantidade: "1",
+        precoUnitario: String(produto.preco).replace(".", ","),
+        estoqueDisponivel: produto.estoque,
+        estoqueBaixado: false,
+      },
+    ]);
+    setProdutoSelecionado(null);
+  }
+
+  function removerPeca(produtoId: string) {
+    setItensPeca((atual) => atual.filter((item) => item.produtoId !== produtoId));
+  }
+
+  function atualizarPeca(produtoId: string, campo: "quantidade" | "precoUnitario", novoValor: string) {
+    setItensPeca((atual) =>
+      atual.map((item) => (item.produtoId === produtoId ? { ...item, [campo]: novoValor } : item)),
+    );
+  }
+
   function montarPayload() {
     const marcaFinal = marca === "Outra" ? marcaOutra.trim() : marca;
     const itensPayload = itensServico.map((item) => ({
@@ -229,6 +352,13 @@ export default function TelaNovaOrdemServico() {
       nome: item.nome,
       descricao: item.descricao,
       valorCobrado: paraNumero(item.valorCobrado || "0"),
+    }));
+
+    const pecasPayload = itensPeca.map((item) => ({
+      produtoId: item.produtoId,
+      nome: item.nome,
+      quantidade: Math.max(1, Math.floor(paraNumero(item.quantidade || "1"))),
+      precoUnitario: paraNumero(item.precoUnitario || "0"),
     }));
 
     return {
@@ -244,7 +374,10 @@ export default function TelaNovaOrdemServico() {
       status,
       valor: valorCalculado,
       prazo: prazo || null,
-      itensServico: itensPayload.length > 0 ? itensPayload : undefined,
+      formaPagamento: formaPagamento === "__nenhuma__" ? null : formaPagamento,
+      tecnicoUsuarioId: tecnicoUsuarioId === "__nenhum__" ? "" : tecnicoUsuarioId,
+      itensServico: itensPayload,
+      itensPeca: pecasPayload,
     };
   }
 
@@ -327,8 +460,8 @@ export default function TelaNovaOrdemServico() {
         titulo={editando ? "Editar Ordem de Serviço" : "Nova Ordem de Serviço"}
         descricao={
           editando
-            ? "Altere qualquer informação da OS, inclusive cliente e telefone"
-            : "Cadastro de manutenção — compartilhe no WhatsApp depois, se quiser"
+            ? "Altere qualquer informação da OS, peças, técnico e pagamento"
+            : "Cadastro de manutenção — mão de obra, peças do estoque e responsável"
         }
         acoes={
           <Botao
@@ -515,7 +648,9 @@ export default function TelaNovaOrdemServico() {
 
       <Cartao>
         <View style={{ padding: espaco.xl, gap: espaco.lg }}>
-          <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>Serviços</Text>
+          <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+            Serviços (Mão de Obra)
+          </Text>
 
           {opcoesServicos.length === 0 ? (
             <Text style={{ color: cores.suaveTexto, fontSize: fonte.sm }}>
@@ -583,7 +718,7 @@ export default function TelaNovaOrdemServico() {
 
               <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
                 <Text style={{ color: cores.primaria, fontSize: fonte.lg, fontWeight: "700" }}>
-                  Total: {moeda(totalItens)}
+                  Subtotal Serviços: {moeda(totalItensServico)}
                 </Text>
               </View>
             </View>
@@ -593,7 +728,122 @@ export default function TelaNovaOrdemServico() {
 
       <Cartao>
         <View style={{ padding: espaco.xl, gap: espaco.lg }}>
-          <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>Atendimento</Text>
+          <View style={{ gap: espaco.xs }}>
+            <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+              Peças do Estoque
+            </Text>
+            <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>
+              O estoque é baixado automaticamente quando a OS entra em Em Andamento, Pronto para retirada ou Entregue (e devolvido se Cancelada).
+            </Text>
+          </View>
+
+          {opcoesProdutos.length === 0 ? (
+            <Text style={{ color: cores.suaveTexto, fontSize: fonte.sm }}>
+              Nenhum produto cadastrado no estoque.
+            </Text>
+          ) : (
+            <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.md, alignItems: "flex-end" }}>
+              <View style={{ flex: 1, gap: espaco.sm }}>
+                <Rotulo>Adicionar peça</Rotulo>
+                <Seletor
+                  testID="select-part-product"
+                  valor={produtoSelecionado}
+                  onChange={setProdutoSelecionado}
+                  opcoes={opcoesProdutos}
+                  placeholder="Selecione um produto do estoque"
+                />
+              </View>
+              <Botao
+                testID="button-add-part-item"
+                titulo="Adicionar Peça"
+                icone={<Plus size={16} color={cores.primariaTexto} />}
+                onPress={adicionarPeca}
+              />
+            </View>
+          )}
+
+          {itensPeca.length > 0 ? (
+            <View style={{ gap: espaco.md }}>
+              {itensPeca.map((item) => {
+                const qtd = Math.max(1, Math.floor(paraNumero(item.quantidade || "1")));
+                const subtotal = qtd * paraNumero(item.precoUnitario || "0");
+                const semEstoque = !item.estoqueBaixado && qtd > item.estoqueDisponivel;
+
+                return (
+                  <View
+                    key={item.produtoId}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: semEstoque ? cores.perigo : cores.borda,
+                      borderRadius: raio.medio,
+                      padding: espaco.md,
+                      gap: espaco.sm,
+                    }}
+                  >
+                    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm, flex: 1 }}>
+                        <Text style={{ color: cores.texto, fontSize: fonte.base, fontWeight: "600" }}>
+                          {item.nome}
+                        </Text>
+                        <Selo
+                          texto={item.estoqueBaixado ? "Baixado" : `Disp: ${item.estoqueDisponivel}`}
+                          variante={semEstoque ? "perigo" : item.estoqueBaixado ? "primario" : "contorno"}
+                        />
+                      </View>
+                      <Botao
+                        testID={`button-remove-part-${item.produtoId}`}
+                        variante="fantasma"
+                        tamanho="icone"
+                        onPress={() => removerPeca(item.produtoId)}
+                        icone={<Trash2 size={16} color={cores.texto} />}
+                      />
+                    </View>
+
+                    <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.md }}>
+                      <View style={{ flex: 1, gap: espaco.sm }}>
+                        <Rotulo>Quantidade</Rotulo>
+                        <Campo
+                          testID={`input-part-qty-${item.produtoId}`}
+                          valor={item.quantidade}
+                          onChange={(texto) => atualizarPeca(item.produtoId, "quantidade", texto)}
+                          placeholder="1"
+                          teclado="number-pad"
+                        />
+                      </View>
+                      <View style={{ flex: 1, gap: espaco.sm }}>
+                        <Rotulo>Preço unitário (R$)</Rotulo>
+                        <Campo
+                          testID={`input-part-price-${item.produtoId}`}
+                          valor={item.precoUnitario}
+                          onChange={(texto) => atualizarPeca(item.produtoId, "precoUnitario", texto)}
+                          placeholder="0,00"
+                          teclado="decimal-pad"
+                        />
+                      </View>
+                    </View>
+
+                    <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs, textAlign: "right" }}>
+                      Subtotal peça: {moeda(subtotal)}
+                    </Text>
+                  </View>
+                );
+              })}
+
+              <View style={{ flexDirection: "row", justifyContent: "flex-end" }}>
+                <Text style={{ color: cores.primaria, fontSize: fonte.lg, fontWeight: "700" }}>
+                  Subtotal Peças: {moeda(totalItensPeca)}
+                </Text>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </Cartao>
+
+      <Cartao>
+        <View style={{ padding: espaco.xl, gap: espaco.lg }}>
+          <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+            Atendimento & Financeiro
+          </Text>
 
           <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.md }}>
             <View style={{ flex: 1, gap: espaco.sm }}>
@@ -618,22 +868,43 @@ export default function TelaNovaOrdemServico() {
 
           <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.md }}>
             <View style={{ flex: 1, gap: espaco.sm }}>
+              <Rotulo>Técnico responsável</Rotulo>
+              <Seletor
+                testID="select-technician"
+                valor={tecnicoUsuarioId}
+                onChange={setTecnicoUsuarioId}
+                opcoes={opcoesTecnicos}
+              />
+            </View>
+            <View style={{ flex: 1, gap: espaco.sm }}>
+              <Rotulo>Forma de pagamento</Rotulo>
+              <Seletor
+                testID="select-os-payment-method"
+                valor={formaPagamento}
+                onChange={setFormaPagamento}
+                opcoes={opcoesPagamento}
+              />
+            </View>
+          </View>
+
+          <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.md }}>
+            <View style={{ flex: 1, gap: espaco.sm }}>
               <Rotulo>Prazo</Rotulo>
               <Campo testID="input-deadline" valor={prazo} onChange={setPrazo} placeholder="AAAA-MM-DD" />
             </View>
             <View style={{ flex: 1, gap: espaco.sm }}>
-              <Rotulo>{itensServico.length > 0 ? "Valor total (itens)" : "Valor estimado"}</Rotulo>
+              <Rotulo>{temItens ? "Valor total (serviços + peças)" : "Valor estimado"}</Rotulo>
               <Campo
                 testID="input-value"
-                valor={itensServico.length > 0 ? moeda(valorCalculado) : valor}
+                valor={temItens ? moeda(valorCalculado) : valor}
                 onChange={setValor}
                 placeholder="0,00"
                 teclado="decimal-pad"
-                editavel={itensServico.length === 0}
+                editavel={!temItens}
               />
-              {itensServico.length > 0 ? (
+              {temItens ? (
                 <Text style={{ color: cores.suaveTexto, fontSize: fonte.xs }}>
-                  Calculado automaticamente a partir dos serviços adicionados.
+                  Calculado automaticamente a partir dos serviços e peças adicionados.
                 </Text>
               ) : null}
             </View>
@@ -662,7 +933,7 @@ export default function TelaNovaOrdemServico() {
         aberto={confirmarExclusao}
         onFechar={() => setConfirmarExclusao(false)}
         titulo="Excluir ordem de serviço?"
-        descricao="Essa ação não pode ser desfeita."
+        descricao="Essa ação não pode ser desfeita. Caso haja peças baixadas, elas retornarão ao estoque."
         testID="dialog-delete-service-order"
         rodape={
           <>

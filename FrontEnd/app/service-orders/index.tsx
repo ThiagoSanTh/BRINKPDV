@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { CheckCircle, Eye, Pencil, Plus, Printer, Search, Share2, Wrench } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Linking, Pressable, Text, View } from "react-native";
 
 import { useAvisos } from "../../componentes/ui/Avisos";
 import { Botao } from "../../componentes/ui/Botao";
@@ -20,7 +20,13 @@ import { dataCurta, moeda } from "../../lib/formato";
 import { colunas, useLarguraConteudo } from "../../lib/layout";
 import { imprimirNotaOs } from "../../lib/nota-os";
 import { estaEmAndamentoOs, estaEncerradaOs, filtroEmAndamento } from "../../lib/status-os";
-import { ConfiguracaoLoja, OrdemServico, statusOrdemServico } from "../../lib/tipos";
+import {
+  ConfiguracaoLoja,
+  OrdemServico,
+  ResultadoWhatsApp,
+  formasPagamento,
+  statusOrdemServico,
+} from "../../lib/tipos";
 import { compartilharOsWhatsApp } from "../../lib/whatsapp";
 import { useTema } from "../../tema/TemaProvider";
 import { espaco, fonte, raio } from "../../tema/tokens";
@@ -57,11 +63,19 @@ function payloadOrdem(ordem: OrdemServico, extras: Record<string, unknown> = {})
     valor: ordem.valor,
     prazo: ordem.prazo,
     dataSaida: ordem.dataSaida,
+    formaPagamento: ordem.formaPagamento ?? undefined,
+    tecnicoUsuarioId: ordem.tecnicoUsuarioId ?? undefined,
     itensServico: (ordem.itensServico ?? []).map((item) => ({
       servicoId: item.servicoId,
       nome: item.nome,
       descricao: item.descricao,
       valorCobrado: item.valorCobrado,
+    })),
+    itensPeca: (ordem.itensPeca ?? []).map((item) => ({
+      produtoId: item.produtoId,
+      nome: item.nome,
+      quantidade: item.quantidade,
+      precoUnitario: item.precoUnitario,
     })),
     ...extras,
   };
@@ -79,6 +93,7 @@ export default function TelaOrdensServico() {
   const [dialogoDetalhes, setDialogoDetalhes] = useState(false);
   const [selecionada, setSelecionada] = useState<OrdemServico | null>(null);
   const [statusEdicao, setStatusEdicao] = useState<string>("Orçamento");
+  const [formaPagamentoEdicao, setFormaPagamentoEdicao] = useState<string>("Dinheiro");
 
   const { data: ordens = [], isLoading } = useQuery<OrdemServico[]>({ queryKey: chaves.ordensServico });
   const { data: configuracao } = useQuery<ConfiguracaoLoja>({ queryKey: chaves.configuracaoLoja });
@@ -86,12 +101,19 @@ export default function TelaOrdensServico() {
   function invalidar() {
     clienteConsultas.invalidateQueries({ queryKey: chaves.ordensServico });
     clienteConsultas.invalidateQueries({ queryKey: chaves.clientes });
+    clienteConsultas.invalidateQueries({ queryKey: chaves.produtos });
+    clienteConsultas.invalidateQueries({ queryKey: chaves.caixa });
   }
 
   const atualizar = useMutation({
     mutationFn: ({ id, dados }: { id: string; dados: unknown }) =>
       api.atualizar<OrdemServico>(`/api/ordens-servico/${id}`, dados),
     onSuccess: invalidar,
+  });
+
+  const notificarWhatsApp = useMutation({
+    mutationFn: (id: string) =>
+      api.criar<ResultadoWhatsApp>(`/api/ordens-servico/${id}/notificar-whatsapp`, {}),
   });
 
   const filtradas = useMemo(
@@ -119,23 +141,33 @@ export default function TelaOrdensServico() {
     [ordens, busca, filtroStatus],
   );
 
-  const receita = ordens.reduce((soma, ordem) => soma + ordem.valor, 0);
+  const receita = ordens
+    .filter((ordem) => ordem.status !== "Cancelada")
+    .reduce((soma, ordem) => soma + ordem.valor, 0);
   const entregues = ordens.filter((ordem) => ordem.status === "Entregue" || ordem.status === "Concluída");
   const emAndamento = ordens.filter((ordem) => estaEmAndamentoOs(ordem.status));
 
-  async function persistirStatus(ordem: OrdemServico, status: string) {
+  async function persistirStatus(ordem: OrdemServico, status: string, formaPagamento?: string) {
     try {
       const atualizada = await atualizar.mutateAsync({
         id: ordem.id,
         dados: payloadOrdem(ordem, {
           status,
+          formaPagamento: formaPagamento || ordem.formaPagamento || (status === "Entregue" ? "Dinheiro" : undefined),
           dataSaida: status === "Entregue" ? ordem.dataSaida ?? new Date().toISOString().slice(0, 10) : ordem.dataSaida,
         }),
       });
 
       setSelecionada(atualizada);
       setStatusEdicao(atualizada.status);
-      avisar({ titulo: "Ordem atualizada", descricao: "O status do conserto foi salvo." });
+      setFormaPagamentoEdicao(atualizada.formaPagamento || "Dinheiro");
+      avisar({
+        titulo: "Ordem atualizada",
+        descricao:
+          status === "Entregue"
+            ? "OS entregue e valor registrado no caixa."
+            : "O status do conserto foi salvo.",
+      });
     } catch (erro) {
       avisar({
         titulo: "Erro ao atualizar ordem",
@@ -159,13 +191,32 @@ export default function TelaOrdensServico() {
 
   async function compartilhar(ordem: OrdemServico) {
     try {
+      const resultado = await notificarWhatsApp.mutateAsync(ordem.id);
+
+      if (resultado.enviado) {
+        avisar({
+          titulo: "WhatsApp enviado",
+          descricao: `Notificação enviada automaticamente para ${ordem.cliente}.`,
+        });
+        return;
+      }
+
+      if (resultado.urlWhatsApp) {
+        await Linking.openURL(resultado.urlWhatsApp);
+        return;
+      }
+
       await compartilharOsWhatsApp(ordem);
-    } catch (erro) {
-      avisar({
-        titulo: "Não foi possível abrir o WhatsApp",
-        descricao: erro instanceof Error ? erro.message : "Verifique o telefone do cliente.",
-        variante: "perigo",
-      });
+    } catch {
+      try {
+        await compartilharOsWhatsApp(ordem);
+      } catch (erroFallback) {
+        avisar({
+          titulo: "Não foi possível abrir o WhatsApp",
+          descricao: erroFallback instanceof Error ? erroFallback.message : "Verifique o telefone do cliente.",
+          variante: "perigo",
+        });
+      }
     }
   }
 
@@ -173,7 +224,7 @@ export default function TelaOrdensServico() {
     <View style={{ gap: espaco.xl }}>
       <TituloPagina
         titulo="Ordens de Serviço"
-        descricao="Consulta, edição e compartilhamento da OS"
+        descricao="Consulta, peças, recebimento e notificação WhatsApp da OS"
         acoes={
           <Botao
             testID="button-new-service-order"
@@ -214,7 +265,7 @@ export default function TelaOrdensServico() {
               cor={cores.grafico2}
             />
           </Pressable>,
-          <CartaoResumo key="receita" titulo="Receita" valor={moeda(receita)} />,
+          <CartaoResumo key="receita" titulo="Receita Prevista" valor={moeda(receita)} />,
         ]}
       </Grade>
 
@@ -329,6 +380,7 @@ export default function TelaOrdensServico() {
                             onPress={() => {
                               setSelecionada(ordem);
                               setStatusEdicao(ordem.status);
+                              setFormaPagamentoEdicao(ordem.formaPagamento || "Dinheiro");
                               setDialogoDetalhes(true);
                             }}
                             icone={<Eye size={16} color={cores.texto} />}
@@ -387,7 +439,7 @@ export default function TelaOrdensServico() {
         aberto={dialogoDetalhes}
         onFechar={() => setDialogoDetalhes(false)}
         titulo="Detalhes da Ordem de Serviço"
-        descricao="Atualize o estado do conserto. Use Compartilhar para abrir o WhatsApp com a mensagem pronta."
+        descricao="Atualize o estado do conserto e forma de pagamento. Use Compartilhar para notificar via WhatsApp."
         testID="dialog-service-order-details"
         rodape={
           <>
@@ -408,7 +460,8 @@ export default function TelaOrdensServico() {
               <Botao
                 testID="button-share-details"
                 variante="contorno"
-                titulo="Compartilhar"
+                titulo="WhatsApp"
+                carregando={notificarWhatsApp.isPending}
                 icone={<Share2 size={16} color={cores.texto} />}
                 onPress={() => compartilhar(selecionada)}
               />
@@ -418,7 +471,7 @@ export default function TelaOrdensServico() {
                 testID="button-update-order-status"
                 titulo="Salvar status"
                 carregando={atualizar.isPending}
-                onPress={() => persistirStatus(selecionada, statusEdicao)}
+                onPress={() => persistirStatus(selecionada, statusEdicao, formaPagamentoEdicao)}
               />
             ) : null}
             <Botao
@@ -432,7 +485,7 @@ export default function TelaOrdensServico() {
       >
         {selecionada ? (
           <>
-            <View style={{ flexDirection: "row", gap: espaco.lg }}>
+            <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.lg }}>
               <Detalhe titulo="Número da OS" valor={selecionada.numero} />
               <View style={{ flex: 1, gap: espaco.xs }}>
                 <Rotulo>Status do conserto</Rotulo>
@@ -441,6 +494,15 @@ export default function TelaOrdensServico() {
                   valor={statusEdicao}
                   onChange={setStatusEdicao}
                   opcoes={statusOrdemServico.map((item) => ({ valor: item, rotulo: item }))}
+                />
+              </View>
+              <View style={{ flex: 1, gap: espaco.xs }}>
+                <Rotulo>Forma de pagamento</Rotulo>
+                <Seletor
+                  testID="select-details-payment"
+                  valor={formaPagamentoEdicao}
+                  onChange={setFormaPagamentoEdicao}
+                  opcoes={formasPagamento.map((f) => ({ valor: f, rotulo: f }))}
                 />
               </View>
             </View>
@@ -458,15 +520,24 @@ export default function TelaOrdensServico() {
             <View style={{ flexDirection: "row", gap: espaco.lg }}>
               <Detalhe titulo="Estado físico" valor={selecionada.estadoAparelho || "-"} />
               <View style={{ flex: 1, gap: espaco.xs }}>
-                <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Prioridade</Text>
+                <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>Financeiro</Text>
                 <Selo
-                  texto={selecionada.prioridade}
-                  variante={variantesPrioridade[selecionada.prioridade] ?? "primario"}
+                  texto={selecionada.pago ? `Pago (${selecionada.formaPagamento ?? "Dinheiro"})` : "Pendente"}
+                  variante={selecionada.pago ? "sucesso" : "contorno"}
                 />
               </View>
             </View>
 
             <Detalhe titulo="Defeito / Observações" valor={selecionada.problema} />
+
+            {(selecionada.itensPeca?.length ?? 0) > 0 ? (
+              <Detalhe
+                titulo="Peças do Estoque"
+                valor={selecionada
+                  .itensPeca!.map((p) => `${p.quantidade}x ${p.nome} (${moeda(p.total)})`)
+                  .join(" • ")}
+              />
+            ) : null}
 
             <View style={{ flexDirection: ehDesktop ? "row" : "column", gap: espaco.lg }}>
               <Detalhe titulo="Data de Entrada" valor={dataCurta(selecionada.data)} />

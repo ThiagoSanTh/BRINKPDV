@@ -44,6 +44,24 @@ public class VendaMapeamento : IEntityTypeConfiguration<Venda>
             .HasColumnName("observation")
             .HasColumnType("text");
 
+        builder.Property(venda => venda.Status)
+            .HasColumnName("status")
+            .HasColumnType("text")
+            .HasDefaultValue(StatusVenda.Concluida)
+            .IsRequired();
+
+        builder.Property(venda => venda.CanceladaEm)
+            .HasColumnName("canceled_at")
+            .HasColumnType("timestamp with time zone");
+
+        builder.Property(venda => venda.MotivoCancelamento)
+            .HasColumnName("cancellation_reason")
+            .HasColumnType("text");
+
+        builder.Property(venda => venda.CanceladaPorUsuarioId)
+            .HasColumnName("canceled_by_user_id")
+            .HasColumnType("varchar");
+
         builder.Property(venda => venda.CriadoEm)
             .HasColumnName("created_at")
             .HasColumnType("timestamp with time zone");
@@ -54,5 +72,6 @@ public class VendaMapeamento : IEntityTypeConfiguration<Venda>
             .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasIndex(venda => venda.CriadoEm);
+        builder.HasIndex(venda => venda.Status);
     }
 }

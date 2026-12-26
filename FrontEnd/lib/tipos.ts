@@ -15,6 +15,16 @@ export type ItemOrdemServico = {
   total: number;
 };
 
+export type ItemPecaOrdemServico = {
+  produtoId: string;
+  nome: string;
+  quantidade: number;
+  precoUnitario: number;
+  precoCusto: number | null;
+  estoqueBaixado: boolean;
+  total: number;
+};
+
 export type BackupResumo = {
   format: string;
   version: number;
@@ -33,9 +43,23 @@ export type Produto = {
   preco: number;
   precoCusto: number | null;
   estoque: number;
+  estoqueMinimo?: number;
   codigoBarras: string | null;
   imagem: string | null;
   estoqueBaixo: boolean;
+};
+
+export type MovimentoEstoque = {
+  id: string;
+  produtoId: string;
+  tipo: string;
+  quantidade: number;
+  estoqueAnterior: number;
+  estoqueAtual: number;
+  referenciaId: string | null;
+  observacao: string | null;
+  usuarioId: string | null;
+  criadoEm: string;
 };
 
 export type ItemVenda = {
@@ -43,6 +67,7 @@ export type ItemVenda = {
   nome: string;
   quantidade: number;
   precoUnitario: number;
+  precoCustoUnitario?: number | null;
   desconto: number;
   total: number;
 };
@@ -58,6 +83,10 @@ export type Venda = {
   observacao: string | null;
   criadoEm: string;
   itens: ItemVenda[];
+  status?: string;
+  canceladaEm?: string | null;
+  motivoCancelamento?: string | null;
+  canceladaPorUsuarioId?: string | null;
 };
 
 export type Vendedor = {
@@ -106,6 +135,11 @@ export type OrdemServico = {
   dataSaida: string | null;
   whatsApp?: ResultadoWhatsApp | null;
   itensServico: ItemOrdemServico[];
+  itensPeca?: ItemPecaOrdemServico[];
+  formaPagamento?: string | null;
+  pago?: boolean;
+  pagoEm?: string | null;
+  tecnicoUsuarioId?: string | null;
 };
 
 export type Usuario = {
@@ -150,6 +184,24 @@ export type MovimentoCaixa = {
   valor: number;
   descricao: string | null;
   criadoEm: string;
+  origem?: string;
+  referenciaId?: string | null;
+  formaPagamento?: string | null;
+  sessaoCaixaId?: string | null;
+};
+
+export type SessaoCaixa = {
+  id: string;
+  usuarioAberturaId: string | null;
+  usuarioFechamentoId: string | null;
+  abertaEm: string;
+  fechadaEm: string | null;
+  saldoInicial: number;
+  saldoEsperado: number | null;
+  saldoInformado: number | null;
+  diferenca: number | null;
+  observacao: string | null;
+  status: "aberta" | "fechada" | string;
 };
 
 export type ResumoCaixa = {
@@ -157,6 +209,10 @@ export type ResumoCaixa = {
   saidas: number;
   saldo: number;
   movimentos: MovimentoCaixa[];
+  entradasManuais?: number;
+  entradasVendas?: number;
+  entradasOs?: number;
+  sessaoAtual?: SessaoCaixa | null;
 };
 
 export const formasPagamento = ["Dinheiro", "Crédito", "Débito", "PIX"] as const;

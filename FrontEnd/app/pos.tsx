@@ -68,7 +68,9 @@ export default function TelaPdv() {
       clienteConsultas.invalidateQueries({ queryKey: chaves.produtos });
       clienteConsultas.invalidateQueries({ queryKey: chaves.vendas });
       clienteConsultas.invalidateQueries({ queryKey: chaves.vendasHoje });
+      clienteConsultas.invalidateQueries({ queryKey: ["/api/vendas/periodo"] });
       clienteConsultas.invalidateQueries({ queryKey: chaves.vendedores });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.caixa });
     },
   });
 
@@ -332,6 +334,8 @@ export default function TelaPdv() {
                 nome={produto.nome}
                 preco={produto.preco}
                 estoque={produto.estoque}
+                estoqueMinimo={produto.estoqueMinimo}
+                estoqueBaixo={produto.estoqueBaixo}
                 imagem={produto.imagem}
                 categoria={produto.categoria}
                 aoAdicionar={adicionar}
@@ -374,7 +378,7 @@ export default function TelaPdv() {
                       {moeda(produto.preco)}
                     </CelulaTabela>
                     <CelulaTabela proporcao={1} alinhamento="flex-end">
-                      {configuracao?.alertaEstoqueBaixo !== false && produto.estoque < 10 ? (
+                      {configuracao?.alertaEstoqueBaixo !== false && produto.estoqueBaixo ? (
                         <Selo texto={String(produto.estoque)} variante="perigo" />
                       ) : (
                         <Text style={{ color: cores.suaveTexto, fontSize: fonte.base }}>

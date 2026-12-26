@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PDV.Dominio.Entidades;
@@ -19,6 +21,7 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<IReadOnlyList<ProdutoDto>>> Listar(
         [FromQuery] string? categoria,
         CancellationToken cancelamento)
@@ -27,6 +30,7 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet("categorias")]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<IReadOnlyList<CategoriaResumoDto>>> ListarCategorias(CancellationToken cancelamento)
     {
         return Ok(await _servico.ListarCategoriasAsync(cancelamento));
@@ -42,10 +46,32 @@ public class ProdutosController : ControllerBase
     }
 
     [HttpGet("{id}")]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
     public async Task<ActionResult<ProdutoDto>> Obter(string id, CancellationToken cancelamento)
     {
         var produto = await _servico.ObterAsync(id, cancelamento);
         return produto is null ? NotFound(new { mensagem = "Produto não encontrado." }) : Ok(produto);
+    }
+
+    [HttpGet("{id}/movimentos")]
+    [Authorize(Roles = FuncoesUsuario.PapeisClientes)]
+    public async Task<ActionResult<IReadOnlyList<MovimentoEstoqueDto>>> ListarMovimentos(
+        string id,
+        CancellationToken cancelamento)
+    {
+        return Ok(await _servico.ListarMovimentosAsync(id, cancelamento));
+    }
+
+    [HttpPost("{id}/ajuste-estoque")]
+    [Authorize(Roles = FuncoesUsuario.PapeisGestao)]
+    public async Task<ActionResult<ProdutoDto>> AjustarEstoque(
+        string id,
+        AjusteEstoqueEntradaDto entrada,
+        CancellationToken cancelamento)
+    {
+        var usuarioId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await _servico.AjustarEstoqueAsync(id, entrada, usuarioId, cancelamento));
     }
 
     [HttpPost]

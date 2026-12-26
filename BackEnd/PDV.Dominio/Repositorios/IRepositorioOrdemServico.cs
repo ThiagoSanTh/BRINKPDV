@@ -17,6 +17,8 @@ public interface IRepositorioOrdemServico
 
     Task<int> ContarAsync(CancellationToken cancelamento = default);
 
+    Task<string> GerarProximoNumeroAsync(CancellationToken cancelamento = default);
+
     Task<OrdemServico> CriarAsync(OrdemServico ordem, CancellationToken cancelamento = default);
 
     Task<OrdemServico?> AtualizarAsync(OrdemServico ordem, CancellationToken cancelamento = default);

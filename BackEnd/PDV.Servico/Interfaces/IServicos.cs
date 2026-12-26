@@ -18,6 +18,16 @@ public interface IServicoProduto
     Task<ProdutoDto?> AtualizarAsync(string id, ProdutoEntradaDto entrada, CancellationToken cancelamento = default);
 
     Task<bool> RemoverAsync(string id, CancellationToken cancelamento = default);
+
+    Task<ProdutoDto> AjustarEstoqueAsync(
+        string produtoId,
+        AjusteEstoqueEntradaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<MovimentoEstoqueDto>> ListarMovimentosAsync(
+        string produtoId,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoVenda
@@ -31,6 +41,12 @@ public interface IServicoVenda
     Task<VendaDto?> ObterAsync(string id, CancellationToken cancelamento = default);
 
     Task<VendaDto> RegistrarAsync(VendaEntradaDto entrada, CancellationToken cancelamento = default);
+
+    Task<VendaDto> CancelarAsync(
+        string id,
+        CancelarVendaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoVendedor
@@ -64,6 +80,11 @@ public interface IServicoOrdemServico
     Task<OrdemServicoDto?> AtualizarAsync(string id, OrdemServicoEntradaDto entrada, CancellationToken cancelamento = default);
 
     Task<bool> RemoverAsync(string id, CancellationToken cancelamento = default);
+
+    Task<ResultadoWhatsAppDto> NotificarWhatsAppAsync(
+        string id,
+        string? evento = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoCliente
@@ -109,6 +130,21 @@ public interface IServicoCaixa
     Task<ResumoCaixaDto> ObterResumoAsync(CancellationToken cancelamento = default);
 
     Task<MovimentoCaixaDto> RegistrarAsync(MovimentoCaixaEntradaDto entrada, CancellationToken cancelamento = default);
+
+    Task<SessaoCaixaDto> AbrirSessaoAsync(
+        AbrirCaixaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<SessaoCaixaDto> FecharSessaoAsync(
+        FecharCaixaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<SessaoCaixaDto>> ListarSessoesAsync(
+        DateOnly? inicio = null,
+        DateOnly? fim = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoServico

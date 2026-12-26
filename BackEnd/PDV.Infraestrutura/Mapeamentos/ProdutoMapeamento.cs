@@ -48,6 +48,12 @@ public class ProdutoMapeamento : IEntityTypeConfiguration<Produto>
             .HasDefaultValue(0)
             .IsRequired();
 
+        builder.Property(produto => produto.EstoqueMinimo)
+            .HasColumnName("min_stock")
+            .HasColumnType("integer")
+            .HasDefaultValue(10)
+            .IsRequired();
+
         builder.Property(produto => produto.CodigoBarras)
             .HasColumnName("barcode")
             .HasColumnType("text");

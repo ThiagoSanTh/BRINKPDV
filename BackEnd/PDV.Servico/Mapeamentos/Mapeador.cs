@@ -15,7 +15,20 @@ public static class Mapeador
         produto.Estoque,
         produto.CodigoBarras,
         produto.Imagem,
-        produto.EstoqueBaixo);
+        produto.EstoqueBaixo,
+        produto.EstoqueMinimo);
+
+    public static MovimentoEstoqueDto ParaDto(this MovimentoEstoque movimento) => new(
+        movimento.Id,
+        movimento.ProdutoId,
+        movimento.Tipo,
+        movimento.Quantidade,
+        movimento.EstoqueAnterior,
+        movimento.EstoqueAtual,
+        movimento.ReferenciaId,
+        movimento.Observacao,
+        movimento.UsuarioId,
+        movimento.CriadoEm);
 
     public static ItemVendaDto ParaDto(this ItemVenda item) => new(
         item.ProdutoId,
@@ -23,7 +36,8 @@ public static class Mapeador
         item.Quantidade,
         item.PrecoUnitario,
         item.Desconto,
-        item.Total);
+        item.Total,
+        item.PrecoCustoUnitario);
 
     public static VendaDto ParaDto(this Venda venda) => new(
         venda.Id,
@@ -35,7 +49,11 @@ public static class Mapeador
         venda.FormaPagamento,
         venda.Observacao,
         venda.CriadoEm,
-        venda.Itens.Select(item => item.ParaDto()).ToList());
+        venda.Itens.Select(item => item.ParaDto()).ToList(),
+        venda.Status,
+        venda.CanceladaEm,
+        venda.MotivoCancelamento,
+        venda.CanceladaPorUsuarioId);
 
     public static VendedorDto ParaDto(this Vendedor vendedor) => new(
         vendedor.Id,
@@ -59,6 +77,15 @@ public static class Mapeador
         item.Nome,
         item.Descricao,
         item.ValorCobrado,
+        item.Total);
+
+    public static ItemPecaOrdemServicoDto ParaDto(this ItemPecaOrdemServico item) => new(
+        item.ProdutoId,
+        item.Nome,
+        item.Quantidade,
+        item.PrecoUnitario,
+        item.PrecoCusto,
+        item.EstoqueBaixado,
         item.Total);
 
     public static ServicoCatalogoDto ParaDto(this ServicoCatalogo servico) => new(
@@ -88,7 +115,12 @@ public static class Mapeador
         ordem.Prazo,
         ordem.DataSaida,
         ordem.ItensServico.Select(item => item.ParaDto()).ToList(),
-        whatsapp);
+        whatsapp,
+        ordem.ItensPeca.Select(item => item.ParaDto()).ToList(),
+        ordem.FormaPagamento,
+        ordem.Pago,
+        ordem.PagoEm,
+        ordem.TecnicoUsuarioId);
 
     public static UsuarioDto ParaDto(this Usuario usuario) => new(
         usuario.Id,
@@ -103,7 +135,24 @@ public static class Mapeador
         movimento.Tipo,
         movimento.Valor,
         movimento.Descricao,
-        movimento.CriadoEm);
+        movimento.CriadoEm,
+        movimento.Origem,
+        movimento.ReferenciaId,
+        movimento.FormaPagamento,
+        movimento.SessaoCaixaId);
+
+    public static SessaoCaixaDto ParaDto(this SessaoCaixa sessao) => new(
+        sessao.Id,
+        sessao.UsuarioAberturaId,
+        sessao.UsuarioFechamentoId,
+        sessao.AbertaEm,
+        sessao.FechadaEm,
+        sessao.SaldoInicial,
+        sessao.SaldoEsperado,
+        sessao.SaldoInformado,
+        sessao.Diferenca,
+        sessao.Observacao,
+        sessao.Status);
 
     public static ConfiguracaoLojaDto ParaDto(this ConfiguracaoLoja configuracao) => new()
     {

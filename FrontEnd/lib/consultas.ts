@@ -15,6 +15,7 @@ export const clienteConsultas = new QueryClient({
 
 export const chaves = {
   produtos: ["/api/produtos"],
+  movimentosProduto: (id: string) => ["/api/produtos/", id, "/movimentos"],
   servicos: ["/api/servicos"],
   vendas: ["/api/vendas"],
   vendasHoje: ["/api/vendas/hoje"],
@@ -23,6 +24,7 @@ export const chaves = {
   clientes: ["/api/clientes"],
   historicoCliente: (id: string) => ["/api/clientes/", id, "/ordens"],
   usuarios: ["/api/usuarios"],
+  tecnicos: ["/api/usuarios/tecnicos"],
   configuracaoLoja: ["/api/configuracao-loja"],
   caixa: ["/api/caixa"],
 };

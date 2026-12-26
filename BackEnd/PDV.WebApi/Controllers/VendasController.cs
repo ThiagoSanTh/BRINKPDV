@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PDV.Dominio.Entidades;
@@ -51,5 +53,18 @@ public class VendasController : ControllerBase
     {
         var venda = await _servico.RegistrarAsync(entrada, cancelamento);
         return CreatedAtAction(nameof(Obter), new { id = venda.Id }, venda);
+    }
+
+    [HttpPost("{id}/cancelar")]
+    [Authorize(Roles = FuncoesUsuario.PapeisGestao)]
+    public async Task<ActionResult<VendaDto>> Cancelar(
+        string id,
+        CancelarVendaDto entrada,
+        CancellationToken cancelamento)
+    {
+        var usuarioId = User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var venda = await _servico.CancelarAsync(id, entrada ?? new CancelarVendaDto(), usuarioId, cancelamento);
+        return Ok(venda);
     }
 }

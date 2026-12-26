@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Ban,
   Calendar,
   CreditCard,
   DollarSign,
@@ -12,16 +13,22 @@ import {
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { useAvisos } from "../componentes/ui/Avisos";
 import { Botao } from "../componentes/ui/Botao";
+import { AreaTexto, Rotulo } from "../componentes/ui/Campo";
 import { Cartao } from "../componentes/ui/Cartao";
+import { Dialogo } from "../componentes/ui/Dialogo";
 import { Grade } from "../componentes/ui/Grade";
 import { Selo } from "../componentes/ui/Selo";
 import { CelulaTabela, LinhaTabela, Tabela } from "../componentes/ui/Tabela";
 import { SubTitulo, TituloPagina } from "../componentes/ui/TituloPagina";
+import { api } from "../lib/api";
+import { useAutenticacao } from "../lib/autenticacao";
 import { imprimirComprovante } from "../lib/comprovante";
 import { chaves } from "../lib/consultas";
 import { hora, moeda } from "../lib/formato";
 import { colunas, useLarguraConteudo } from "../lib/layout";
+import { ehGestao } from "../lib/permissoes";
 import { ConfiguracaoLoja, Venda } from "../lib/tipos";
 import { useTema } from "../tema/TemaProvider";
 import { espaco, fonte, raio } from "../tema/tokens";
@@ -29,20 +36,48 @@ import { espaco, fonte, raio } from "../tema/tokens";
 export default function TelaVendasDoDia() {
   const { cores, ehDesktop } = useTema();
   const largura = useLarguraConteudo();
+  const { avisar } = useAvisos();
+  const { usuario } = useAutenticacao();
+  const clienteConsultas = useQueryClient();
+  const podeCancelar = ehGestao(usuario?.funcao);
+
   const [formaSelecionada, setFormaSelecionada] = useState<string | null>(null);
+  const [vendaParaCancelar, setVendaParaCancelar] = useState<Venda | null>(null);
+  const [motivoCancelamento, setMotivoCancelamento] = useState("");
 
   const { data: vendas = [], isLoading } = useQuery<Venda[]>({ queryKey: chaves.vendasHoje });
   const { data: configuracao } = useQuery<ConfiguracaoLoja>({ queryKey: chaves.configuracaoLoja });
 
-  const total = useMemo(() => vendas.reduce((soma, venda) => soma + venda.total, 0), [vendas]);
+  const cancelarVenda = useMutation({
+    mutationFn: ({ id, motivo }: { id: string; motivo: string }) =>
+      api.criar<Venda>(`/api/vendas/${id}/cancelar`, { motivo }),
+    onSuccess: () => {
+      clienteConsultas.invalidateQueries({ queryKey: chaves.vendasHoje });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.vendas });
+      clienteConsultas.invalidateQueries({ queryKey: ["/api/vendas/periodo"] });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.produtos });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.vendedores });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.caixa });
+    },
+  });
+
+  const vendasAtivas = useMemo(
+    () => vendas.filter((venda) => venda.status !== "Cancelada"),
+    [vendas],
+  );
+
+  const total = useMemo(
+    () => vendasAtivas.reduce((soma, venda) => soma + venda.total, 0),
+    [vendasAtivas],
+  );
 
   const porForma = useMemo(
     () =>
-      vendas.reduce<Record<string, number>>((acumulado, venda) => {
+      vendasAtivas.reduce<Record<string, number>>((acumulado, venda) => {
         acumulado[venda.formaPagamento] = (acumulado[venda.formaPagamento] ?? 0) + venda.total;
         return acumulado;
       }, {}),
-    [vendas],
+    [vendasAtivas],
   );
 
   const filtradas = formaSelecionada
@@ -62,6 +97,31 @@ export default function TelaVendasDoDia() {
     month: "long",
     day: "numeric",
   });
+
+  async function confirmarCancelamento() {
+    if (!vendaParaCancelar) {
+      return;
+    }
+
+    try {
+      await cancelarVenda.mutateAsync({
+        id: vendaParaCancelar.id,
+        motivo: motivoCancelamento.trim() || "Estorno solicitado pela gerência",
+      });
+      avisar({
+        titulo: "Venda estornada",
+        descricao: "Estoque devolvido e saída registrada no caixa.",
+      });
+      setVendaParaCancelar(null);
+      setMotivoCancelamento("");
+    } catch (erro) {
+      avisar({
+        titulo: "Erro ao cancelar venda",
+        descricao: erro instanceof Error ? erro.message : "Falha ao estornar venda",
+        variante: "perigo",
+      });
+    }
+  }
 
   if (isLoading) {
     return (
@@ -102,8 +162,8 @@ export default function TelaVendasDoDia() {
           </Pressable>,
           <Cartao key="transacoes" testID="card-total-transactions">
             <ConteudoResumo
-              titulo="Transações"
-              valor={String(vendas.length)}
+              titulo="Transações Ativas"
+              valor={String(vendasAtivas.length)}
               icone={<ShoppingCart size={24} color={cores.grafico2} />}
             />
           </Cartao>,
@@ -182,62 +242,132 @@ export default function TelaVendasDoDia() {
           ) : (
             <View style={{ borderWidth: 1, borderColor: cores.borda, borderRadius: raio.medio }}>
               <View style={{ paddingHorizontal: espaco.lg }}>
-                <Tabela larguraMinima={ehDesktop ? undefined : 560}>
+                <Tabela larguraMinima={ehDesktop ? undefined : 620}>
                   <LinhaTabela cabecalho>
-                    <CelulaTabela cabecalho proporcao={1.2}>
+                    <CelulaTabela cabecalho proporcao={1.1}>
                       Hora
                     </CelulaTabela>
-                    <CelulaTabela cabecalho proporcao={2}>
+                    <CelulaTabela cabecalho proporcao={1.8}>
                       Vendedor
                     </CelulaTabela>
-                    <CelulaTabela cabecalho proporcao={1.5}>
+                    <CelulaTabela cabecalho proporcao={1.4}>
                       Pagamento
                     </CelulaTabela>
-                    <CelulaTabela cabecalho proporcao={1.5} alinhamento="flex-end">
+                    <CelulaTabela cabecalho proporcao={1.3}>
+                      Status
+                    </CelulaTabela>
+                    <CelulaTabela cabecalho proporcao={1.4} alinhamento="flex-end">
                       Valor
                     </CelulaTabela>
-                    <CelulaTabela cabecalho proporcao={1} alinhamento="flex-end">
+                    <CelulaTabela cabecalho proporcao={1.2} alinhamento="flex-end">
                       Ações
                     </CelulaTabela>
                   </LinhaTabela>
 
-                  {filtradas.map((venda) => (
-                    <LinhaTabela key={venda.id} testID={`sale-row-${venda.id}`}>
-                      <CelulaTabela proporcao={1.2} estiloTexto={{ fontWeight: "500" }}>
-                        {hora(venda.criadoEm)}
-                      </CelulaTabela>
-                      <CelulaTabela proporcao={2}>{venda.vendedorNome ?? "-"}</CelulaTabela>
-                      <CelulaTabela proporcao={1.5}>
-                        <Selo
-                          texto={venda.formaPagamento}
-                          variante="contorno"
-                          testID={`badge-payment-${venda.id}`}
-                        />
-                      </CelulaTabela>
-                      <CelulaTabela
-                        proporcao={1.5}
-                        alinhamento="flex-end"
-                        estiloTexto={{ color: cores.primaria, fontWeight: "600" }}
-                      >
-                        {moeda(venda.total)}
-                      </CelulaTabela>
-                      <CelulaTabela proporcao={1} alinhamento="flex-end">
-                        <Botao
-                          testID={`button-reprint-${venda.id}`}
-                          variante="fantasma"
-                          tamanho="icone"
-                          onPress={() => imprimirComprovante(venda, configuracao)}
-                          icone={<Printer size={16} color={cores.texto} />}
-                        />
-                      </CelulaTabela>
-                    </LinhaTabela>
-                  ))}
+                  {filtradas.map((venda) => {
+                    const cancelada = venda.status === "Cancelada";
+                    return (
+                      <LinhaTabela key={venda.id} testID={`sale-row-${venda.id}`}>
+                        <CelulaTabela proporcao={1.1} estiloTexto={{ fontWeight: "500" }}>
+                          {hora(venda.criadoEm)}
+                        </CelulaTabela>
+                        <CelulaTabela proporcao={1.8}>{venda.vendedorNome ?? "-"}</CelulaTabela>
+                        <CelulaTabela proporcao={1.4}>
+                          <Selo
+                            texto={venda.formaPagamento}
+                            variante="contorno"
+                            testID={`badge-payment-${venda.id}`}
+                          />
+                        </CelulaTabela>
+                        <CelulaTabela proporcao={1.3}>
+                          <Selo
+                            texto={cancelada ? "Cancelada" : "Concluída"}
+                            variante={cancelada ? "perigo" : "suave"}
+                            testID={`badge-status-${venda.id}`}
+                          />
+                        </CelulaTabela>
+                        <CelulaTabela
+                          proporcao={1.4}
+                          alinhamento="flex-end"
+                          estiloTexto={{
+                            color: cancelada ? cores.suaveTexto : cores.primaria,
+                            fontWeight: "600",
+                            textDecorationLine: cancelada ? "line-through" : "none",
+                          }}
+                        >
+                          {moeda(venda.total)}
+                        </CelulaTabela>
+                        <CelulaTabela proporcao={1.2} alinhamento="flex-end">
+                          <View style={{ flexDirection: "row", gap: espaco.xs }}>
+                            <Botao
+                              testID={`button-reprint-${venda.id}`}
+                              variante="fantasma"
+                              tamanho="icone"
+                              onPress={() => imprimirComprovante(venda, configuracao)}
+                              icone={<Printer size={16} color={cores.texto} />}
+                            />
+                            {podeCancelar && !cancelada ? (
+                              <Botao
+                                testID={`button-cancel-sale-${venda.id}`}
+                                variante="fantasma"
+                                tamanho="icone"
+                                onPress={() => {
+                                  setVendaParaCancelar(venda);
+                                  setMotivoCancelamento("");
+                                }}
+                                icone={<Ban size={16} color={cores.perigo} />}
+                              />
+                            ) : null}
+                          </View>
+                        </CelulaTabela>
+                      </LinhaTabela>
+                    );
+                  })}
                 </Tabela>
               </View>
             </View>
           )}
         </View>
       </Cartao>
+
+      <Dialogo
+        aberto={Boolean(vendaParaCancelar)}
+        onFechar={() => setVendaParaCancelar(null)}
+        titulo="Cancelar / Estornar Venda"
+        descricao={
+          vendaParaCancelar
+            ? `Confirma o estorno da venda de ${moeda(vendaParaCancelar.total)} (${vendaParaCancelar.formaPagamento})? O estoque será devolvido e uma saída será registrada no caixa.`
+            : ""
+        }
+        testID="dialog-cancel-sale"
+        rodape={
+          <>
+            <Botao
+              testID="button-dismiss-cancel-sale"
+              variante="contorno"
+              titulo="Voltar"
+              onPress={() => setVendaParaCancelar(null)}
+            />
+            <Botao
+              testID="button-confirm-cancel-sale"
+              variante="perigo"
+              titulo="Confirmar Estorno"
+              carregando={cancelarVenda.isPending}
+              onPress={confirmarCancelamento}
+            />
+          </>
+        }
+      >
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Motivo do estorno</Rotulo>
+          <AreaTexto
+            testID="input-cancel-reason"
+            valor={motivoCancelamento}
+            onChange={setMotivoCancelamento}
+            placeholder="Ex: Devolução do cliente, erro de lançamento..."
+          />
+        </View>
+      </Dialogo>
     </View>
   );
 }

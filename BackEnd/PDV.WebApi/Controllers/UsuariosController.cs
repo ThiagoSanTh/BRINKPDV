@@ -27,6 +27,17 @@ public class UsuariosController : ControllerBase
         return Ok(await _servico.ListarAsync(cancelamento));
     }
 
+    [HttpGet("tecnicos")]
+    [Authorize(Roles = FuncoesUsuario.PapeisOficina)]
+    public async Task<ActionResult<IReadOnlyList<UsuarioDto>>> ListarTecnicos(CancellationToken cancelamento)
+    {
+        var usuarios = await _servico.ListarAsync(cancelamento);
+        var tecnicos = usuarios
+            .Where(u => u.Ativo && u.Funcao is FuncoesUsuario.Tecnico or FuncoesUsuario.Gerente or FuncoesUsuario.Administrador)
+            .ToList();
+        return Ok(tecnicos);
+    }
+
     [HttpPost]
     [Authorize(Roles = FuncoesUsuario.PapeisGestao)]
     public async Task<ActionResult<UsuarioDto>> Criar(UsuarioEntradaDto entrada, CancellationToken cancelamento)
