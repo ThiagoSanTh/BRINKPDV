@@ -99,6 +99,7 @@ public class ServicoBackup : IServicoBackup
                 ["usuarios"] = entidades.Usuarios.Count,
                 ["configuracao_loja"] = entidades.ConfiguracaoLoja.Count,
                 ["movimentos_caixa"] = entidades.MovimentosCaixa.Count,
+                ["sessoes_caixa"] = entidades.SessoesCaixa.Count,
             },
         };
 
@@ -115,6 +116,7 @@ public class ServicoBackup : IServicoBackup
             AdicionarEntrada(zip, "usuarios.json", JsonSerializer.Serialize(entidades.Usuarios, OpcoesJson));
             AdicionarEntrada(zip, "configuracao_loja.json", JsonSerializer.Serialize(entidades.ConfiguracaoLoja, OpcoesJson));
             AdicionarEntrada(zip, "movimentos_caixa.json", JsonSerializer.Serialize(entidades.MovimentosCaixa, OpcoesJson));
+            AdicionarEntrada(zip, "sessoes_caixa.json", JsonSerializer.Serialize(entidades.SessoesCaixa, OpcoesJson));
         }
 
         return memoria.ToArray();
@@ -149,6 +151,7 @@ public class ServicoBackup : IServicoBackup
             Usuarios = await LerListaAsync<Usuario>(zip, "usuarios.json", cancelamento),
             ConfiguracaoLoja = await LerListaAsync<ConfiguracaoLoja>(zip, "configuracao_loja.json", cancelamento),
             MovimentosCaixa = await LerListaAsync<MovimentoCaixa>(zip, "movimentos_caixa.json", cancelamento),
+            SessoesCaixa = await LerListaAsync<SessaoCaixa>(zip, "sessoes_caixa.json", cancelamento),
         };
 
         return new BackupPacote(manifest, entidades);
@@ -180,6 +183,7 @@ public class ServicoBackup : IServicoBackup
             Usuarios = await _contexto.Usuarios.AsNoTracking().ToListAsync(cancelamento),
             ConfiguracaoLoja = await _contexto.ConfiguracoesLoja.AsNoTracking().ToListAsync(cancelamento),
             MovimentosCaixa = await _contexto.MovimentosCaixa.AsNoTracking().ToListAsync(cancelamento),
+            SessoesCaixa = await _contexto.SessoesCaixa.AsNoTracking().ToListAsync(cancelamento),
         };
     }
 
@@ -214,6 +218,7 @@ public class ServicoBackup : IServicoBackup
             ["usuarios"] = entidades.Usuarios.Count,
             ["configuracao_loja"] = entidades.ConfiguracaoLoja.Count,
             ["movimentos_caixa"] = entidades.MovimentosCaixa.Count,
+            ["sessoes_caixa"] = entidades.SessoesCaixa.Count,
         };
 
         return new BackupResumoDto(
@@ -229,6 +234,7 @@ public class ServicoBackup : IServicoBackup
     private async Task LimparDadosAsync(CancellationToken cancelamento)
     {
         await _contexto.MovimentosCaixa.ExecuteDeleteAsync(cancelamento);
+        await _contexto.SessoesCaixa.ExecuteDeleteAsync(cancelamento);
         await _contexto.Vendas.ExecuteDeleteAsync(cancelamento);
         await _contexto.OrdensServico.ExecuteDeleteAsync(cancelamento);
         await _contexto.Clientes.ExecuteDeleteAsync(cancelamento);
@@ -291,6 +297,11 @@ public class ServicoBackup : IServicoBackup
             await _contexto.Vendas.AddRangeAsync(entidades.Vendas, cancelamento);
         }
 
+        if (entidades.SessoesCaixa.Count > 0)
+        {
+            await _contexto.SessoesCaixa.AddRangeAsync(entidades.SessoesCaixa, cancelamento);
+        }
+
         if (entidades.MovimentosCaixa.Count > 0)
         {
             await _contexto.MovimentosCaixa.AddRangeAsync(entidades.MovimentosCaixa, cancelamento);
@@ -324,6 +335,7 @@ public class ServicoBackup : IServicoBackup
         public List<Usuario> Usuarios { get; set; } = [];
         public List<ConfiguracaoLoja> ConfiguracaoLoja { get; set; } = [];
         public List<MovimentoCaixa> MovimentosCaixa { get; set; } = [];
+        public List<SessaoCaixa> SessoesCaixa { get; set; } = [];
     }
 
     private sealed record BackupPacote(BackupManifesto Manifest, BackupEntidades Entidades);

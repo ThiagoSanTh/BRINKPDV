@@ -8,6 +8,10 @@ public class Venda
     public string FormaPagamento { get; set; } = FormasPagamento.Dinheiro;
     public List<ItemVenda> Itens { get; set; } = [];
     public string? Observacao { get; set; }
+    public string Status { get; set; } = StatusVenda.Concluida;
+    public DateTime? CanceladaEm { get; set; }
+    public string? MotivoCancelamento { get; set; }
+    public string? CanceladaPorUsuarioId { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
 
     public Vendedor? Vendedor { get; set; }
@@ -17,6 +21,12 @@ public class Venda
     public decimal DescontoTotal => Itens.Sum(item => item.Desconto);
 
     public decimal CalcularTotal() => Math.Max(0, Subtotal - DescontoTotal);
+}
+
+public static class StatusVenda
+{
+    public const string Concluida = "Concluída";
+    public const string Cancelada = "Cancelada";
 }
 
 public static class FormasPagamento

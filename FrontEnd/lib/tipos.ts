@@ -58,6 +58,10 @@ export type Venda = {
   observacao: string | null;
   criadoEm: string;
   itens: ItemVenda[];
+  status?: string;
+  canceladaEm?: string | null;
+  motivoCancelamento?: string | null;
+  canceladaPorUsuarioId?: string | null;
 };
 
 export type Vendedor = {
@@ -150,6 +154,24 @@ export type MovimentoCaixa = {
   valor: number;
   descricao: string | null;
   criadoEm: string;
+  origem?: string;
+  referenciaId?: string | null;
+  formaPagamento?: string | null;
+  sessaoCaixaId?: string | null;
+};
+
+export type SessaoCaixa = {
+  id: string;
+  usuarioAberturaId: string | null;
+  usuarioFechamentoId: string | null;
+  abertaEm: string;
+  fechadaEm: string | null;
+  saldoInicial: number;
+  saldoEsperado: number | null;
+  saldoInformado: number | null;
+  diferenca: number | null;
+  observacao: string | null;
+  status: "aberta" | "fechada" | string;
 };
 
 export type ResumoCaixa = {
@@ -157,6 +179,10 @@ export type ResumoCaixa = {
   saidas: number;
   saldo: number;
   movimentos: MovimentoCaixa[];
+  entradasManuais?: number;
+  entradasVendas?: number;
+  entradasOs?: number;
+  sessaoAtual?: SessaoCaixa | null;
 };
 
 export const formasPagamento = ["Dinheiro", "Crédito", "Débito", "PIX"] as const;

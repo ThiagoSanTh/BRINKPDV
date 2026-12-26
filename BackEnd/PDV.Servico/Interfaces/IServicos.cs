@@ -31,6 +31,12 @@ public interface IServicoVenda
     Task<VendaDto?> ObterAsync(string id, CancellationToken cancelamento = default);
 
     Task<VendaDto> RegistrarAsync(VendaEntradaDto entrada, CancellationToken cancelamento = default);
+
+    Task<VendaDto> CancelarAsync(
+        string id,
+        CancelarVendaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoVendedor
@@ -109,6 +115,21 @@ public interface IServicoCaixa
     Task<ResumoCaixaDto> ObterResumoAsync(CancellationToken cancelamento = default);
 
     Task<MovimentoCaixaDto> RegistrarAsync(MovimentoCaixaEntradaDto entrada, CancellationToken cancelamento = default);
+
+    Task<SessaoCaixaDto> AbrirSessaoAsync(
+        AbrirCaixaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<SessaoCaixaDto> FecharSessaoAsync(
+        FecharCaixaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default);
+
+    Task<IReadOnlyList<SessaoCaixaDto>> ListarSessoesAsync(
+        DateOnly? inicio = null,
+        DateOnly? fim = null,
+        CancellationToken cancelamento = default);
 }
 
 public interface IServicoServico

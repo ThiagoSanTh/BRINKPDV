@@ -18,7 +18,11 @@ public record VendaDto(
     string FormaPagamento,
     string? Observacao,
     DateTime CriadoEm,
-    IReadOnlyList<ItemVendaDto> Itens);
+    IReadOnlyList<ItemVendaDto> Itens,
+    string Status = "Concluída",
+    DateTime? CanceladaEm = null,
+    string? MotivoCancelamento = null,
+    string? CanceladaPorUsuarioId = null);
 
 public class ItemVendaEntradaDto
 {
@@ -34,4 +38,9 @@ public class VendaEntradaDto
     public string FormaPagamento { get; set; } = string.Empty;
     public string? Observacao { get; set; }
     public List<ItemVendaEntradaDto> Itens { get; set; } = [];
+}
+
+public class CancelarVendaDto
+{
+    public string? Motivo { get; set; }
 }

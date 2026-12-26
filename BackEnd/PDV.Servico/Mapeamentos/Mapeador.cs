@@ -35,7 +35,11 @@ public static class Mapeador
         venda.FormaPagamento,
         venda.Observacao,
         venda.CriadoEm,
-        venda.Itens.Select(item => item.ParaDto()).ToList());
+        venda.Itens.Select(item => item.ParaDto()).ToList(),
+        venda.Status,
+        venda.CanceladaEm,
+        venda.MotivoCancelamento,
+        venda.CanceladaPorUsuarioId);
 
     public static VendedorDto ParaDto(this Vendedor vendedor) => new(
         vendedor.Id,
@@ -103,7 +107,24 @@ public static class Mapeador
         movimento.Tipo,
         movimento.Valor,
         movimento.Descricao,
-        movimento.CriadoEm);
+        movimento.CriadoEm,
+        movimento.Origem,
+        movimento.ReferenciaId,
+        movimento.FormaPagamento,
+        movimento.SessaoCaixaId);
+
+    public static SessaoCaixaDto ParaDto(this SessaoCaixa sessao) => new(
+        sessao.Id,
+        sessao.UsuarioAberturaId,
+        sessao.UsuarioFechamentoId,
+        sessao.AbertaEm,
+        sessao.FechadaEm,
+        sessao.SaldoInicial,
+        sessao.SaldoEsperado,
+        sessao.SaldoInformado,
+        sessao.Diferenca,
+        sessao.Observacao,
+        sessao.Status);
 
     public static ConfiguracaoLojaDto ParaDto(this ConfiguracaoLoja configuracao) => new()
     {

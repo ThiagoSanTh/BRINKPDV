@@ -4,11 +4,13 @@ import {
   AlertTriangle,
   CreditCard,
   DollarSign,
+  Lock,
   Package,
   ShoppingCart,
   Smartphone,
   TrendingDown,
   TrendingUp,
+  Unlock,
   Wallet,
   Wrench,
 } from "lucide-react-native";
@@ -23,6 +25,7 @@ import { AreaTexto, Campo, Rotulo } from "../componentes/ui/Campo";
 import { Cartao } from "../componentes/ui/Cartao";
 import { Dialogo } from "../componentes/ui/Dialogo";
 import { Grade } from "../componentes/ui/Grade";
+import { Selo } from "../componentes/ui/Selo";
 import { SubTitulo, TituloPagina } from "../componentes/ui/TituloPagina";
 import { api } from "../lib/api";
 import { chaves } from "../lib/consultas";
@@ -48,10 +51,16 @@ export default function TelaDashboard() {
 
   const [dialogoEntrada, setDialogoEntrada] = useState(false);
   const [dialogoSaida, setDialogoSaida] = useState(false);
+  const [dialogoAbrirCaixa, setDialogoAbrirCaixa] = useState(false);
+  const [dialogoFecharCaixa, setDialogoFecharCaixa] = useState(false);
   const [valorEntrada, setValorEntrada] = useState("");
   const [descricaoEntrada, setDescricaoEntrada] = useState("");
   const [valorSaida, setValorSaida] = useState("");
   const [descricaoSaida, setDescricaoSaida] = useState("");
+  const [saldoInicialCaixa, setSaldoInicialCaixa] = useState("");
+  const [obsAbrirCaixa, setObsAbrirCaixa] = useState("");
+  const [saldoInformadoCaixa, setSaldoInformadoCaixa] = useState("");
+  const [obsFecharCaixa, setObsFecharCaixa] = useState("");
 
   const periodoGrafico = useMemo(() => {
     const formatarIso = (d: Date) => {
@@ -66,11 +75,11 @@ export default function TelaDashboard() {
     return { inicio: formatarIso(inicioData), fim: formatarIso(fimData) };
   }, []);
 
-  const { data: vendas = [], isFetched: vendasCarregadas } = useQuery<Venda[]>({
+  const { data: todasVendasHoje = [], isFetched: vendasCarregadas } = useQuery<Venda[]>({
     queryKey: chaves.vendasHoje,
     enabled: verVendas,
   });
-  const { data: vendasSeteDias = [] } = useQuery<Venda[]>({
+  const { data: todasVendasSeteDias = [] } = useQuery<Venda[]>({
     queryKey: ["/api/vendas/periodo", `?inicio=${periodoGrafico.inicio}&fim=${periodoGrafico.fim}`],
     enabled: verVendas,
   });
@@ -94,10 +103,31 @@ export default function TelaDashboard() {
     onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: chaves.caixa }),
   });
 
+  const abrirCaixa = useMutation({
+    mutationFn: (dados: { saldoInicial: number; observacao?: string }) =>
+      api.criar("/api/caixa/abrir", dados),
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: chaves.caixa }),
+  });
+
+  const fecharCaixa = useMutation({
+    mutationFn: (dados: { saldoInformado: number; observacao?: string }) =>
+      api.criar("/api/caixa/fechar", dados),
+    onSuccess: () => clienteConsultas.invalidateQueries({ queryKey: chaves.caixa }),
+  });
+
+  const vendas = useMemo(
+    () => todasVendasHoje.filter((venda) => venda.status !== "Cancelada"),
+    [todasVendasHoje],
+  );
+  const vendasSeteDias = useMemo(
+    () => todasVendasSeteDias.filter((venda) => venda.status !== "Cancelada"),
+    [todasVendasSeteDias],
+  );
+
   const totalVendas = useMemo(() => vendas.reduce((soma, venda) => soma + venda.total, 0), [vendas]);
   const alertaEstoque = configuracao?.alertaEstoqueBaixo !== false;
   const estoqueBaixo = useMemo(
-    () => (alertaEstoque ? produtos.filter((produto) => produto.estoque < 10).length : 0),
+    () => (alertaEstoque ? produtos.filter((produto) => produto.estoqueBaixo).length : 0),
     [produtos, alertaEstoque],
   );
   const recentes = useMemo(() => vendas.slice(0, 5), [vendas]);
@@ -136,6 +166,9 @@ export default function TelaDashboard() {
     return dias;
   }, [vendasSeteDias]);
 
+  const sessaoAberta = caixa?.sessaoAtual ?? null;
+  const entradasManuais = caixa?.entradasManuais ?? 0;
+  const entradasOperacionais = (caixa?.entradasVendas ?? 0) + (caixa?.entradasOs ?? 0);
   const entradas = caixa?.entradas ?? 0;
   const saidas = caixa?.saidas ?? 0;
   const saldo = caixa?.saldo ?? 0;
@@ -177,6 +210,61 @@ export default function TelaDashboard() {
       });
     }
   }
+
+  async function confirmarAbrirCaixa() {
+    const saldoInicial = saldoInicialCaixa.trim() ? paraNumero(saldoInicialCaixa) : 0;
+
+    if (saldoInicial < 0) {
+      avisar({ titulo: "Erro", descricao: "O saldo inicial não pode ser negativo", variante: "perigo" });
+      return;
+    }
+
+    try {
+      await abrirCaixa.mutateAsync({
+        saldoInicial,
+        observacao: obsAbrirCaixa.trim() || undefined,
+      });
+      setDialogoAbrirCaixa(false);
+      setSaldoInicialCaixa("");
+      setObsAbrirCaixa("");
+      avisar({ titulo: "Caixa aberto", descricao: `Saldo inicial: ${moeda(saldoInicial)}` });
+    } catch (erro) {
+      avisar({
+        titulo: "Erro ao abrir caixa",
+        descricao: erro instanceof Error ? erro.message : "Falha ao abrir caixa",
+        variante: "perigo",
+      });
+    }
+  }
+
+  async function confirmarFecharCaixa() {
+    const saldoInformado = saldoInformadoCaixa.trim() ? paraNumero(saldoInformadoCaixa) : 0;
+
+    if (saldoInformado < 0) {
+      avisar({ titulo: "Erro", descricao: "O valor contado não pode ser negativo", variante: "perigo" });
+      return;
+    }
+
+    try {
+      await fecharCaixa.mutateAsync({
+        saldoInformado,
+        observacao: obsFecharCaixa.trim() || undefined,
+      });
+      setDialogoFecharCaixa(false);
+      setSaldoInformadoCaixa("");
+      setObsFecharCaixa("");
+      avisar({ titulo: "Caixa fechado", descricao: `Valor conferido: ${moeda(saldoInformado)}` });
+    } catch (erro) {
+      avisar({
+        titulo: "Erro ao fechar caixa",
+        descricao: erro instanceof Error ? erro.message : "Falha ao fechar caixa",
+        variante: "perigo",
+      });
+    }
+  }
+
+  const diferencaConferencia =
+    (saldoInformadoCaixa.trim() ? paraNumero(saldoInformadoCaixa) : 0) - saldo;
 
   return (
     <View style={{ gap: espaco.xl }}>
@@ -344,9 +432,16 @@ export default function TelaDashboard() {
         <Cartao testID="card-cash-register" estilo={{ flex: 1 }}>
           <View style={{ padding: espaco.xl, gap: espaco.lg }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
-                Caixa de Dinheiro
-              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: espaco.sm }}>
+                <Text style={{ color: cores.texto, fontSize: fonte.lg, fontWeight: "600" }}>
+                  Caixa
+                </Text>
+                <Selo
+                  texto={sessaoAberta ? "Aberto" : "Fechado"}
+                  variante={sessaoAberta ? "primario" : "contorno"}
+                  testID="badge-cash-status"
+                />
+              </View>
               <View
                 style={{
                   height: 40,
@@ -363,14 +458,28 @@ export default function TelaDashboard() {
 
             <LinhaCaixa
               icone={<TrendingUp size={16} color={cores.grafico2} />}
-              rotulo="Entradas"
+              rotulo="Entradas Manuais / Troco"
+              valor={moeda(entradasManuais)}
+              cor={cores.grafico2}
+              testID="text-cash-in-manual"
+            />
+            <LinhaCaixa
+              icone={<ShoppingCart size={16} color={cores.primaria} />}
+              rotulo="Receita Vendas / OS"
+              valor={moeda(entradasOperacionais)}
+              cor={cores.primaria}
+              testID="text-cash-in-sales"
+            />
+            <LinhaCaixa
+              icone={<TrendingUp size={16} color={cores.grafico2} />}
+              rotulo="Total de Entradas"
               valor={moeda(entradas)}
               cor={cores.grafico2}
               testID="text-cash-in"
             />
             <LinhaCaixa
               icone={<TrendingDown size={16} color={cores.perigo} />}
-              rotulo="Saídas"
+              rotulo="Saídas / Estornos"
               valor={moeda(saidas)}
               cor={cores.perigo}
               testID="text-cash-out"
@@ -395,7 +504,29 @@ export default function TelaDashboard() {
               </Text>
             </View>
 
-            <View style={{ flexDirection: "row", gap: espaco.sm }}>
+            <View style={{ flexDirection: "row", gap: espaco.sm, flexWrap: "wrap" }}>
+              {sessaoAberta ? (
+                <Botao
+                  testID="button-close-cash"
+                  variante="primario"
+                  titulo="Fechar Caixa"
+                  icone={<Lock size={16} color={cores.primariaTexto} />}
+                  onPress={() => {
+                    setSaldoInformadoCaixa(saldo.toFixed(2).replace(".", ","));
+                    setDialogoFecharCaixa(true);
+                  }}
+                  estilo={{ flex: 1 }}
+                />
+              ) : (
+                <Botao
+                  testID="button-open-cash"
+                  variante="primario"
+                  titulo="Abrir Caixa"
+                  icone={<Unlock size={16} color={cores.primariaTexto} />}
+                  onPress={() => setDialogoAbrirCaixa(true)}
+                  estilo={{ flex: 1 }}
+                />
+              )}
               <Botao
                 testID="button-cash-entry"
                 variante="contorno"
@@ -461,10 +592,104 @@ export default function TelaDashboard() {
       </View>
 
       <Dialogo
+        aberto={dialogoAbrirCaixa}
+        onFechar={() => setDialogoAbrirCaixa(false)}
+        titulo="Abrir Caixa"
+        descricao="Informe o fundo de troco inicial do turno"
+        testID="dialog-open-cash"
+        rodape={
+          <>
+            <Botao
+              variante="contorno"
+              titulo="Cancelar"
+              onPress={() => setDialogoAbrirCaixa(false)}
+            />
+            <Botao
+              testID="button-confirm-open-cash"
+              titulo="Confirmar Abertura"
+              carregando={abrirCaixa.isPending}
+              onPress={confirmarAbrirCaixa}
+            />
+          </>
+        }
+      >
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Saldo Inicial / Troco (R$)</Rotulo>
+          <Campo
+            testID="input-open-cash-amount"
+            valor={saldoInicialCaixa}
+            onChange={setSaldoInicialCaixa}
+            placeholder="0,00"
+            teclado="decimal-pad"
+            aoEnviar={confirmarAbrirCaixa}
+          />
+        </View>
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Observação (opcional)</Rotulo>
+          <AreaTexto
+            valor={obsAbrirCaixa}
+            onChange={setObsAbrirCaixa}
+            placeholder="Ex: Turno da manhã..."
+          />
+        </View>
+      </Dialogo>
+
+      <Dialogo
+        aberto={dialogoFecharCaixa}
+        onFechar={() => setDialogoFecharCaixa(false)}
+        titulo="Fechar Caixa"
+        descricao={`Saldo esperado: ${moeda(saldo)}`}
+        testID="dialog-close-cash"
+        rodape={
+          <>
+            <Botao
+              variante="contorno"
+              titulo="Cancelar"
+              onPress={() => setDialogoFecharCaixa(false)}
+            />
+            <Botao
+              testID="button-confirm-close-cash"
+              titulo="Confirmar Fechamento"
+              carregando={fecharCaixa.isPending}
+              onPress={confirmarFecharCaixa}
+            />
+          </>
+        }
+      >
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Valor Contado em Caixa (R$)</Rotulo>
+          <Campo
+            testID="input-close-cash-amount"
+            valor={saldoInformadoCaixa}
+            onChange={setSaldoInformadoCaixa}
+            placeholder="0,00"
+            teclado="decimal-pad"
+            aoEnviar={confirmarFecharCaixa}
+          />
+          <Text
+            style={{
+              color: diferencaConferencia < 0 ? cores.perigo : cores.suaveTexto,
+              fontSize: fonte.xs,
+            }}
+          >
+            {`Diferença: ${moeda(diferencaConferencia)}`}
+          </Text>
+        </View>
+        <View style={{ gap: espaco.sm }}>
+          <Rotulo>Observação (opcional)</Rotulo>
+          <AreaTexto
+            valor={obsFecharCaixa}
+            onChange={setObsFecharCaixa}
+            placeholder="Ex: Conferência finalizada sem divergências..."
+          />
+        </View>
+      </Dialogo>
+
+      <Dialogo
         aberto={dialogoEntrada}
         onFechar={() => setDialogoEntrada(false)}
         titulo="Entrada de Dinheiro"
-        descricao="Registre uma entrada de dinheiro no caixa"
+        descricao="Registre uma entrada manual no caixa"
         testID="dialog-cash-entry"
         rodape={
           <>
@@ -499,7 +724,7 @@ export default function TelaDashboard() {
             testID="input-entry-description"
             valor={descricaoEntrada}
             onChange={setDescricaoEntrada}
-            placeholder="Ex: Venda em dinheiro, Troco inicial..."
+            placeholder="Ex: Reforço de troco..."
           />
         </View>
       </Dialogo>
@@ -508,7 +733,7 @@ export default function TelaDashboard() {
         aberto={dialogoSaida}
         onFechar={() => setDialogoSaida(false)}
         titulo="Saída de Dinheiro"
-        descricao="Registre uma retirada de dinheiro do caixa"
+        descricao="Registre uma retirada manual do caixa"
         testID="dialog-cash-withdrawal"
         rodape={
           <>

@@ -1,3 +1,5 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PDV.Dominio.Entidades;
@@ -29,4 +31,29 @@ public class CaixaController : ControllerBase
     {
         return Ok(await _servico.RegistrarAsync(entrada, cancelamento));
     }
+
+    [HttpPost("abrir")]
+    public async Task<ActionResult<SessaoCaixaDto>> Abrir(AbrirCaixaDto entrada, CancellationToken cancelamento)
+    {
+        return Ok(await _servico.AbrirSessaoAsync(entrada, UsuarioAtualId(), cancelamento));
+    }
+
+    [HttpPost("fechar")]
+    public async Task<ActionResult<SessaoCaixaDto>> Fechar(FecharCaixaDto entrada, CancellationToken cancelamento)
+    {
+        return Ok(await _servico.FecharSessaoAsync(entrada, UsuarioAtualId(), cancelamento));
+    }
+
+    [HttpGet("sessoes")]
+    public async Task<ActionResult<IReadOnlyList<SessaoCaixaDto>>> ListarSessoes(
+        [FromQuery] DateOnly? inicio,
+        [FromQuery] DateOnly? fim,
+        CancellationToken cancelamento)
+    {
+        return Ok(await _servico.ListarSessoesAsync(inicio, fim, cancelamento));
+    }
+
+    private string? UsuarioAtualId() =>
+        User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+        ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
 }

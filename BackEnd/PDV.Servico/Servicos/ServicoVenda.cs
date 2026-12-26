@@ -134,16 +134,22 @@ public class ServicoVenda : IServicoVenda
                     .FirstOrDefaultAsync(v => v.Id == entrada.VendedorId, cancelamento);
             }
 
+            var agora = DateTime.UtcNow;
             var venda = new Venda
             {
                 VendedorId = vendedor?.Id,
                 FormaPagamento = entrada.FormaPagamento,
                 Observacao = string.IsNullOrWhiteSpace(entrada.Observacao) ? null : entrada.Observacao.Trim(),
+                Status = StatusVenda.Concluida,
                 Itens = itens,
-                CriadoEm = DateTime.UtcNow,
+                CriadoEm = agora,
             };
 
             venda.Total = venda.CalcularTotal();
+
+            var sessaoAberta = await _contexto.SessoesCaixa
+                .AsNoTracking()
+                .FirstOrDefaultAsync(sessao => sessao.Status == StatusSessaoCaixa.Aberta, cancelamento);
 
             _contexto.Vendas.Add(venda);
 
@@ -157,6 +163,18 @@ public class ServicoVenda : IServicoVenda
                 vendedor.TotalVendas += venda.Total;
             }
 
+            _contexto.MovimentosCaixa.Add(new MovimentoCaixa
+            {
+                Tipo = TiposMovimentoCaixa.Entrada,
+                Valor = venda.Total,
+                Origem = OrigensMovimentoCaixa.Venda,
+                ReferenciaId = venda.Id,
+                FormaPagamento = venda.FormaPagamento,
+                SessaoCaixaId = sessaoAberta?.Id,
+                Descricao = $"Venda PDV ({venda.FormaPagamento})",
+                CriadoEm = agora,
+            });
+
             await _contexto.SaveChangesAsync(cancelamento);
 
             if (transacao is not null)
@@ -165,6 +183,95 @@ public class ServicoVenda : IServicoVenda
             }
 
             venda.Vendedor = vendedor;
+            return venda.ParaDto();
+        }
+        catch
+        {
+            if (transacao is not null)
+            {
+                await transacao.RollbackAsync(cancelamento);
+            }
+
+            throw;
+        }
+    }
+
+    public async Task<VendaDto> CancelarAsync(
+        string id,
+        CancelarVendaDto entrada,
+        string? usuarioId = null,
+        CancellationToken cancelamento = default)
+    {
+        await using var transacao = _contexto.Database.IsRelational()
+            ? await _contexto.Database.BeginTransactionAsync(cancelamento)
+            : null;
+
+        try
+        {
+            var venda = await _contexto.Vendas
+                .Include(v => v.Vendedor)
+                .FirstOrDefaultAsync(v => v.Id == id, cancelamento)
+                ?? throw new RecursoNaoEncontradoException($"Venda {id} não encontrada.");
+
+            if (venda.Status == StatusVenda.Cancelada)
+            {
+                throw new RegraNegocioException("Esta venda já foi cancelada.");
+            }
+
+            var motivo = string.IsNullOrWhiteSpace(entrada.Motivo)
+                ? "Estorno solicitado"
+                : entrada.Motivo.Trim();
+
+            venda.Status = StatusVenda.Cancelada;
+            venda.CanceladaEm = DateTime.UtcNow;
+            venda.MotivoCancelamento = motivo;
+            venda.CanceladaPorUsuarioId = string.IsNullOrWhiteSpace(usuarioId) ? null : usuarioId;
+
+            foreach (var item in venda.Itens)
+            {
+                var produto = await _contexto.Produtos
+                    .FirstOrDefaultAsync(p => p.Id == item.ProdutoId, cancelamento);
+
+                if (produto is not null)
+                {
+                    produto.Estoque += item.Quantidade;
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(venda.VendedorId))
+            {
+                var vendedor = venda.Vendedor
+                    ?? await _contexto.Vendedores.FirstOrDefaultAsync(v => v.Id == venda.VendedorId, cancelamento);
+
+                if (vendedor is not null)
+                {
+                    vendedor.TotalVendas = Math.Max(0m, vendedor.TotalVendas - venda.Total);
+                }
+            }
+
+            var sessaoAberta = await _contexto.SessoesCaixa
+                .AsNoTracking()
+                .FirstOrDefaultAsync(sessao => sessao.Status == StatusSessaoCaixa.Aberta, cancelamento);
+
+            _contexto.MovimentosCaixa.Add(new MovimentoCaixa
+            {
+                Tipo = TiposMovimentoCaixa.Saida,
+                Valor = venda.Total,
+                Origem = OrigensMovimentoCaixa.EstornoVenda,
+                ReferenciaId = venda.Id,
+                FormaPagamento = venda.FormaPagamento,
+                SessaoCaixaId = sessaoAberta?.Id,
+                Descricao = $"Estorno de venda ({motivo})",
+                CriadoEm = DateTime.UtcNow,
+            });
+
+            await _contexto.SaveChangesAsync(cancelamento);
+
+            if (transacao is not null)
+            {
+                await transacao.CommitAsync(cancelamento);
+            }
+
             return venda.ParaDto();
         }
         catch

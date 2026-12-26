@@ -50,10 +50,15 @@ export default function TelaRelatorios() {
   const [fim, setFim] = useState("");
   const [periodo, setPeriodo] = useState<{ inicio: string; fim: string } | null>(null);
 
-  const { data: vendas = [] } = useQuery<Venda[]>({
+  const { data: todasVendas = [] } = useQuery<Venda[]>({
     queryKey: chaves.vendas,
     enabled: podeVerRelatorios,
   });
+
+  const vendas = useMemo(
+    () => todasVendas.filter((venda) => venda.status !== "Cancelada"),
+    [todasVendas],
+  );
 
   const vendasFiltradas = useMemo(() => {
     if (!periodo) {

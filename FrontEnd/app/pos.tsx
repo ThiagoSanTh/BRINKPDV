@@ -70,6 +70,7 @@ export default function TelaPdv() {
       clienteConsultas.invalidateQueries({ queryKey: chaves.vendasHoje });
       clienteConsultas.invalidateQueries({ queryKey: ["/api/vendas/periodo"] });
       clienteConsultas.invalidateQueries({ queryKey: chaves.vendedores });
+      clienteConsultas.invalidateQueries({ queryKey: chaves.caixa });
     },
   });
 

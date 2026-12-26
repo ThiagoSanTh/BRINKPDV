@@ -27,6 +27,8 @@ public class PdvDbContext : DbContext
 
     public DbSet<MovimentoCaixa> MovimentosCaixa => Set<MovimentoCaixa>();
 
+    public DbSet<SessaoCaixa> SessoesCaixa => Set<SessaoCaixa>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<long>("service_order_number_seq");
