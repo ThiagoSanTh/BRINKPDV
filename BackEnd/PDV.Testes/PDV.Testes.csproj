@@ -26,6 +26,7 @@
     <ProjectReference Include="..\PDV.Dominio\PDV.Dominio.csproj" />
     <ProjectReference Include="..\PDV.Infraestrutura\PDV.Infraestrutura.csproj" />
     <ProjectReference Include="..\PDV.Repositorio\PDV.Repositorio.csproj" />
+    <ProjectReference Include="..\PDV.WebApi\PDV.WebApi.csproj" />
   </ItemGroup>
 
 </Project>

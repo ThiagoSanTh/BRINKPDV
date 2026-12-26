@@ -22,6 +22,40 @@ namespace PDV.Infraestrutura.Migracoes
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence("service_order_number_seq");
+
+            modelBuilder.Entity("PDV.Dominio.Entidades.Cliente", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("varchar")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Observacoes")
+                        .HasColumnType("text")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Telefone")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("phone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Telefone")
+                        .IsUnique();
+
+                    b.ToTable("clients", (string)null);
+                });
+
             modelBuilder.Entity("PDV.Dominio.Entidades.ConfiguracaoLoja", b =>
                 {
                     b.Property<string>("Id")
@@ -136,38 +170,6 @@ namespace PDV.Infraestrutura.Migracoes
                     b.ToTable("store_settings", (string)null);
                 });
 
-            modelBuilder.Entity("PDV.Dominio.Entidades.Cliente", b =>
-                {
-                    b.Property<string>("Id")
-                        .HasColumnType("varchar")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CriadoEm")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Nome")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("name");
-
-                    b.Property<string>("Observacoes")
-                        .HasColumnType("text")
-                        .HasColumnName("notes");
-
-                    b.Property<string>("Telefone")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("phone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("Telefone")
-                        .IsUnique();
-
-                    b.ToTable("clients", (string)null);
-                });
-
             modelBuilder.Entity("PDV.Dominio.Entidades.MovimentoCaixa", b =>
                 {
                     b.Property<string>("Id")
@@ -238,6 +240,11 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasDefaultValue("Bom")
                         .HasColumnName("device_condition");
 
+                    b.Property<string>("ItensServico")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("service_items");
+
                     b.Property<string>("Marca")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -279,11 +286,6 @@ namespace PDV.Infraestrutura.Migracoes
                         .HasColumnType("text")
                         .HasDefaultValue("Orçamento")
                         .HasColumnName("status");
-
-                    b.Property<string>("ItensServico")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("service_items");
 
                     b.Property<string>("TipoAparelho")
                         .IsRequired()

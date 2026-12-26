@@ -29,6 +29,7 @@ public class PdvDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasSequence<long>("service_order_number_seq");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PdvDbContext).Assembly);
         base.OnModelCreating(modelBuilder);
     }

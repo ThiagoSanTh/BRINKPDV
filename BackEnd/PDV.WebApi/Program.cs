@@ -14,21 +14,16 @@ var conexao = ConexaoPostgres.Resolver(builder.Configuration) ?? string.Empty;
 
 builder.Services.AddDbContext<PdvDbContext>(opcoes => opcoes.UseNpgsql(conexao));
 
-builder.Services.Configure<OpcoesJwt>(builder.Configuration.GetSection(OpcoesJwt.Secao));
-builder.Services.PostConfigure<OpcoesJwt>(opcoes =>
+var ehDesenvolvimento = builder.Environment.IsDevelopment();
+var opcoesJwt = OpcoesJwt.Resolver(builder.Configuration, ehDesenvolvimento);
+
+builder.Services.Configure<OpcoesJwt>(opcoes =>
 {
-    if (string.IsNullOrWhiteSpace(opcoes.Chave) || Encoding.UTF8.GetByteCount(opcoes.Chave) < 32)
-    {
-        opcoes.Chave = new OpcoesJwt().Chave;
-    }
+    opcoes.Chave = opcoesJwt.Chave;
+    opcoes.Emissor = opcoesJwt.Emissor;
+    opcoes.Audiencia = opcoesJwt.Audiencia;
+    opcoes.HorasValidade = opcoesJwt.HorasValidade;
 });
-
-var opcoesJwt = builder.Configuration.GetSection(OpcoesJwt.Secao).Get<OpcoesJwt>() ?? new OpcoesJwt();
-
-if (string.IsNullOrWhiteSpace(opcoesJwt.Chave) || Encoding.UTF8.GetByteCount(opcoesJwt.Chave) < 32)
-{
-    opcoesJwt.Chave = new OpcoesJwt().Chave;
-}
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -52,12 +47,21 @@ builder.Services.AddAuthorization();
 builder.Services.AdicionarRepositorios();
 builder.Services.AdicionarServicosDeDominio();
 
+var origensCors = ConfiguracaoCors.ResolverOrigens(builder.Configuration);
+
 builder.Services.AddCors(opcoes =>
 {
-    opcoes.AddDefaultPolicy(politica => politica
-        .AllowAnyOrigin()
-        .AllowAnyHeader()
-        .AllowAnyMethod());
+    opcoes.AddDefaultPolicy(politica =>
+    {
+        if (origensCors.Length > 0)
+        {
+            politica.WithOrigins(origensCors).AllowAnyHeader().AllowAnyMethod();
+        }
+        else if (ehDesenvolvimento)
+        {
+            politica.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+        }
+    });
 });
 
 builder.Services.AddControllers();

@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using PDV.Dominio.Entidades;
 using PDV.Dominio.Excecoes;
 using PDV.Dominio.Repositorios;
+using PDV.Infraestrutura.Contexto;
 using PDV.Servico.Dtos;
 using PDV.Servico.Interfaces;
 using PDV.Servico.Mapeamentos;
@@ -12,15 +14,18 @@ public class ServicoVenda : IServicoVenda
     private readonly IRepositorioVenda _repositorioVenda;
     private readonly IRepositorioProduto _repositorioProduto;
     private readonly IRepositorioVendedor _repositorioVendedor;
+    private readonly PdvDbContext _contexto;
 
     public ServicoVenda(
         IRepositorioVenda repositorioVenda,
         IRepositorioProduto repositorioProduto,
-        IRepositorioVendedor repositorioVendedor)
+        IRepositorioVendedor repositorioVendedor,
+        PdvDbContext contexto)
     {
         _repositorioVenda = repositorioVenda;
         _repositorioProduto = repositorioProduto;
         _repositorioVendedor = repositorioVendedor;
+        _contexto = contexto;
     }
 
     public async Task<IReadOnlyList<VendaDto>> ListarAsync(CancellationToken cancelamento = default)
@@ -62,84 +67,114 @@ public class ServicoVenda : IServicoVenda
             throw new RegraNegocioException($"Forma de pagamento inválida: {entrada.FormaPagamento}.");
         }
 
-        var itens = new List<ItemVenda>();
-        var produtos = new List<(Produto Produto, int Quantidade)>();
+        await using var transacao = _contexto.Database.IsRelational()
+            ? await _contexto.Database.BeginTransactionAsync(cancelamento)
+            : null;
 
-        foreach (var itemEntrada in entrada.Itens)
+        try
         {
-            if (itemEntrada.Quantidade <= 0)
+            var itens = new List<ItemVenda>();
+            var produtosPorId = new Dictionary<string, Produto>();
+            var quantidadesPorProduto = new Dictionary<string, int>();
+
+            foreach (var itemEntrada in entrada.Itens)
             {
-                throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero.");
+                if (itemEntrada.Quantidade <= 0)
+                {
+                    throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero.");
+                }
+
+                if (!produtosPorId.TryGetValue(itemEntrada.ProdutoId, out var produto))
+                {
+                    produto = await _contexto.Produtos
+                        .FirstOrDefaultAsync(p => p.Id == itemEntrada.ProdutoId, cancelamento)
+                        ?? throw new RecursoNaoEncontradoException($"Produto {itemEntrada.ProdutoId} não encontrado.");
+                    produtosPorId[itemEntrada.ProdutoId] = produto;
+                }
+
+                var quantidadeAcumulada = quantidadesPorProduto.GetValueOrDefault(produto.Id) + itemEntrada.Quantidade;
+
+                if (produto.Estoque < quantidadeAcumulada)
+                {
+                    throw new RegraNegocioException(
+                        $"Estoque insuficiente para {produto.Nome}. Disponível: {produto.Estoque}.");
+                }
+
+                var precoUnitario = itemEntrada.PrecoUnitario ?? produto.Preco;
+
+                if (precoUnitario <= 0)
+                {
+                    throw new RegraNegocioException($"O preço de {produto.Nome} deve ser maior que zero.");
+                }
+
+                var desconto = Math.Max(0, itemEntrada.Desconto);
+
+                if (desconto > precoUnitario * itemEntrada.Quantidade)
+                {
+                    throw new RegraNegocioException($"O desconto de {produto.Nome} é maior que o valor do item.");
+                }
+
+                quantidadesPorProduto[produto.Id] = quantidadeAcumulada;
+
+                itens.Add(new ItemVenda
+                {
+                    ProdutoId = produto.Id,
+                    Nome = produto.Nome,
+                    Quantidade = itemEntrada.Quantidade,
+                    PrecoUnitario = precoUnitario,
+                    Desconto = desconto,
+                });
             }
 
-            var produto = await _repositorioProduto.ObterPorIdAsync(itemEntrada.ProdutoId, cancelamento)
-                ?? throw new RecursoNaoEncontradoException($"Produto {itemEntrada.ProdutoId} não encontrado.");
+            Vendedor? vendedor = null;
 
-            if (produto.Estoque < itemEntrada.Quantidade)
+            if (!string.IsNullOrWhiteSpace(entrada.VendedorId))
             {
-                throw new RegraNegocioException(
-                    $"Estoque insuficiente para {produto.Nome}. Disponível: {produto.Estoque}.");
+                vendedor = await _contexto.Vendedores
+                    .FirstOrDefaultAsync(v => v.Id == entrada.VendedorId, cancelamento);
             }
 
-            var precoUnitario = itemEntrada.PrecoUnitario ?? produto.Preco;
-
-            if (precoUnitario <= 0)
+            var venda = new Venda
             {
-                throw new RegraNegocioException($"O preço de {produto.Nome} deve ser maior que zero.");
+                VendedorId = vendedor?.Id,
+                FormaPagamento = entrada.FormaPagamento,
+                Observacao = string.IsNullOrWhiteSpace(entrada.Observacao) ? null : entrada.Observacao.Trim(),
+                Itens = itens,
+                CriadoEm = DateTime.UtcNow,
+            };
+
+            venda.Total = venda.CalcularTotal();
+
+            _contexto.Vendas.Add(venda);
+
+            foreach (var (produtoId, quantidade) in quantidadesPorProduto)
+            {
+                produtosPorId[produtoId].Estoque -= quantidade;
             }
 
-            var desconto = Math.Max(0, itemEntrada.Desconto);
-
-            if (desconto > precoUnitario * itemEntrada.Quantidade)
+            if (vendedor is not null)
             {
-                throw new RegraNegocioException($"O desconto de {produto.Nome} é maior que o valor do item.");
+                vendedor.TotalVendas += venda.Total;
             }
 
-            itens.Add(new ItemVenda
+            await _contexto.SaveChangesAsync(cancelamento);
+
+            if (transacao is not null)
             {
-                ProdutoId = produto.Id,
-                Nome = produto.Nome,
-                Quantidade = itemEntrada.Quantidade,
-                PrecoUnitario = precoUnitario,
-                Desconto = desconto,
-            });
+                await transacao.CommitAsync(cancelamento);
+            }
 
-            produtos.Add((produto, itemEntrada.Quantidade));
+            venda.Vendedor = vendedor;
+            return venda.ParaDto();
         }
-
-        Vendedor? vendedor = null;
-
-        if (!string.IsNullOrWhiteSpace(entrada.VendedorId))
+        catch
         {
-            vendedor = await _repositorioVendedor.ObterPorIdAsync(entrada.VendedorId, cancelamento);
+            if (transacao is not null)
+            {
+                await transacao.RollbackAsync(cancelamento);
+            }
+
+            throw;
         }
-
-        var venda = new Venda
-        {
-            VendedorId = vendedor?.Id,
-            FormaPagamento = entrada.FormaPagamento,
-            Observacao = string.IsNullOrWhiteSpace(entrada.Observacao) ? null : entrada.Observacao.Trim(),
-            Itens = itens,
-            CriadoEm = DateTime.UtcNow,
-        };
-
-        venda.Total = venda.CalcularTotal();
-
-        var criada = await _repositorioVenda.CriarAsync(venda, cancelamento);
-
-        foreach (var (produto, quantidade) in produtos)
-        {
-            produto.Estoque -= quantidade;
-            await _repositorioProduto.AtualizarAsync(produto, cancelamento);
-        }
-
-        if (vendedor is not null)
-        {
-            vendedor.TotalVendas += criada.Total;
-            await _repositorioVendedor.AtualizarAsync(vendedor, cancelamento);
-        }
-
-        criada.Vendedor = vendedor;
-        return criada.ParaDto();
     }
 }

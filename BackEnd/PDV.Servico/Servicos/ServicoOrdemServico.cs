@@ -56,7 +56,7 @@ public class ServicoOrdemServico : IServicoOrdemServico
         var itens = await MontarItensAsync(entrada.ItensServico, cancelamento);
         var valor = CalcularValor(entrada.Valor, itens);
 
-        var total = await _repositorio.ContarAsync(cancelamento);
+        var numero = await _repositorio.GerarProximoNumeroAsync(cancelamento);
         var hoje = DateOnly.FromDateTime(DateTime.Today);
         var status = StatusOrdemServico.Normalizar(entrada.Status);
         var marca = (entrada.Marca ?? string.Empty).Trim();
@@ -68,7 +68,7 @@ public class ServicoOrdemServico : IServicoOrdemServico
 
         var ordem = new OrdemServico
         {
-            Numero = $"OS-{total + 1:D4}",
+            Numero = numero,
             ClienteId = cliente.Id,
             Cliente = cliente.Nome,
             ContatoCliente = cliente.Telefone,

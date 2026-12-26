@@ -53,8 +53,25 @@ export default function TelaDashboard() {
   const [valorSaida, setValorSaida] = useState("");
   const [descricaoSaida, setDescricaoSaida] = useState("");
 
+  const periodoGrafico = useMemo(() => {
+    const formatarIso = (d: Date) => {
+      const ano = d.getFullYear();
+      const mes = String(d.getMonth() + 1).padStart(2, "0");
+      const dia = String(d.getDate()).padStart(2, "0");
+      return `${ano}-${mes}-${dia}`;
+    };
+    const fimData = new Date();
+    const inicioData = new Date();
+    inicioData.setDate(fimData.getDate() - 6);
+    return { inicio: formatarIso(inicioData), fim: formatarIso(fimData) };
+  }, []);
+
   const { data: vendas = [], isFetched: vendasCarregadas } = useQuery<Venda[]>({
     queryKey: chaves.vendasHoje,
+    enabled: verVendas,
+  });
+  const { data: vendasSeteDias = [] } = useQuery<Venda[]>({
+    queryKey: ["/api/vendas/periodo", `?inicio=${periodoGrafico.inicio}&fim=${periodoGrafico.fim}`],
     enabled: verVendas,
   });
   const { data: produtos = [], isFetched: produtosCarregados } = useQuery<Produto[]>({
@@ -104,7 +121,7 @@ export default function TelaDashboard() {
       };
     });
 
-    vendas.forEach((venda) => {
+    vendasSeteDias.forEach((venda) => {
       const rotulo = new Date(venda.criadoEm).toLocaleDateString("pt-BR", {
         day: "2-digit",
         month: "2-digit",
@@ -117,7 +134,7 @@ export default function TelaDashboard() {
     });
 
     return dias;
-  }, [vendas]);
+  }, [vendasSeteDias]);
 
   const entradas = caixa?.entradas ?? 0;
   const saidas = caixa?.saidas ?? 0;
