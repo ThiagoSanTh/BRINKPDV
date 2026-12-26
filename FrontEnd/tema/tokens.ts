@@ -1,5 +1,13 @@
 export type NomeTema = "claro" | "escuro";
 
+export const marca = {
+  sinalLima: "#C6FF3D",
+  tinta: "#10130C",
+  tintaSuave: "#1A1F15",
+  papel: "#F7F8F2",
+  limaProfundo: "#3F6212",
+} as const;
+
 export type Paleta = {
   fundo: string;
   texto: string;
@@ -9,9 +17,11 @@ export type Paleta = {
   cartaoBorda: string;
   barraLateral: string;
   barraLateralTexto: string;
+  barraLateralTextoSuave: string;
   barraLateralBorda: string;
   barraLateralDestaque: string;
   barraLateralDestaqueTexto: string;
+  barraLateralPressionado: string;
   primaria: string;
   primariaTexto: string;
   secundaria: string;
@@ -24,6 +34,9 @@ export type Paleta = {
   perigoTexto: string;
   campo: string;
   foco: string;
+  marca: string;
+  marcaTexto: string;
+  tinta: string;
   grafico1: string;
   grafico2: string;
   grafico3: string;
@@ -36,72 +49,87 @@ export type Paleta = {
 
 export const paletas: Record<NomeTema, Paleta> = {
   claro: {
-    fundo: "hsl(0, 0%, 98%)",
-    texto: "hsl(220, 15%, 20%)",
-    borda: "hsl(220, 15%, 88%)",
-    cartao: "hsl(0, 0%, 100%)",
-    cartaoTexto: "hsl(220, 15%, 20%)",
-    cartaoBorda: "hsl(220, 10%, 92%)",
-    barraLateral: "hsl(220, 5%, 94%)",
-    barraLateralTexto: "hsl(220, 15%, 20%)",
-    barraLateralBorda: "hsl(220, 8%, 86%)",
-    barraLateralDestaque: "hsl(220, 8%, 90%)",
-    barraLateralDestaqueTexto: "hsl(220, 15%, 25%)",
-    primaria: "hsl(220, 85%, 35%)",
-    primariaTexto: "hsl(220, 85%, 98%)",
-    secundaria: "hsl(220, 8%, 88%)",
-    secundariaTexto: "hsl(220, 15%, 25%)",
-    suave: "hsl(220, 10%, 92%)",
-    suaveTexto: "hsl(220, 10%, 45%)",
-    destaque: "hsl(220, 15%, 90%)",
-    destaqueTexto: "hsl(220, 15%, 25%)",
-    perigo: "hsl(0, 70%, 50%)",
-    perigoTexto: "hsl(0, 70%, 98%)",
-    campo: "hsl(220, 20%, 75%)",
-    foco: "hsl(220, 85%, 35%)",
-    grafico1: "hsl(220, 85%, 35%)",
-    grafico2: "hsl(160, 60%, 40%)",
-    grafico3: "hsl(280, 60%, 45%)",
-    grafico4: "hsl(40, 75%, 45%)",
-    grafico5: "hsl(10, 70%, 50%)",
-    sucesso: "hsl(160, 60%, 40%)",
-    alerta: "hsl(40, 75%, 45%)",
-    sombra: "rgba(45, 51, 61, 0.10)",
+    fundo: marca.papel,
+    texto: "#141810",
+    borda: "#DCE0D2",
+    cartao: "#FFFFFF",
+    cartaoTexto: "#141810",
+    cartaoBorda: "#E5E8DC",
+    barraLateral: marca.tinta,
+    barraLateralTexto: "#F7F8F2",
+    barraLateralTextoSuave: "rgba(247, 248, 242, 0.62)",
+    barraLateralBorda: "#232A1C",
+    barraLateralDestaque: marca.sinalLima,
+    barraLateralDestaqueTexto: marca.tinta,
+    barraLateralPressionado: "rgba(255, 255, 255, 0.08)",
+    primaria: marca.limaProfundo,
+    primariaTexto: "#FFFFFF",
+    secundaria: "#E7EBE0",
+    secundariaTexto: "#1F2618",
+    suave: "#ECEFE5",
+    suaveTexto: "#58604E",
+    destaque: "#E4F2C4",
+    destaqueTexto: marca.limaProfundo,
+    perigo: "#DC2626",
+    perigoTexto: "#FFFFFF",
+    campo: "#C8CEBC",
+    foco: "#65A30D",
+    marca: marca.sinalLima,
+    marcaTexto: marca.tinta,
+    tinta: marca.tinta,
+    grafico1: "#4D7C0F",
+    grafico2: "#0F766E",
+    grafico3: "#B45309",
+    grafico4: "#2563EB",
+    grafico5: "#DC2626",
+    sucesso: "#15803D",
+    alerta: "#B45309",
+    sombra: "rgba(16, 19, 12, 0.08)",
   },
   escuro: {
-    fundo: "hsl(220, 15%, 12%)",
-    texto: "hsl(220, 5%, 95%)",
-    borda: "hsl(220, 10%, 22%)",
-    cartao: "hsl(220, 15%, 16%)",
-    cartaoTexto: "hsl(220, 5%, 95%)",
-    cartaoBorda: "hsl(220, 10%, 22%)",
-    barraLateral: "hsl(220, 15%, 14%)",
-    barraLateralTexto: "hsl(220, 5%, 95%)",
-    barraLateralBorda: "hsl(220, 10%, 22%)",
-    barraLateralDestaque: "hsl(220, 15%, 20%)",
-    barraLateralDestaqueTexto: "hsl(220, 5%, 95%)",
-    primaria: "hsl(220, 80%, 60%)",
-    primariaTexto: "hsl(220, 80%, 98%)",
-    secundaria: "hsl(220, 15%, 22%)",
-    secundariaTexto: "hsl(220, 5%, 95%)",
-    suave: "hsl(220, 12%, 20%)",
-    suaveTexto: "hsl(220, 5%, 70%)",
-    destaque: "hsl(220, 15%, 20%)",
-    destaqueTexto: "hsl(220, 5%, 95%)",
-    perigo: "hsl(0, 70%, 50%)",
-    perigoTexto: "hsl(0, 70%, 98%)",
-    campo: "hsl(220, 15%, 35%)",
-    foco: "hsl(220, 80%, 60%)",
-    grafico1: "hsl(220, 80%, 70%)",
-    grafico2: "hsl(160, 60%, 65%)",
-    grafico3: "hsl(280, 60%, 70%)",
-    grafico4: "hsl(40, 75%, 65%)",
-    grafico5: "hsl(10, 70%, 65%)",
-    sucesso: "hsl(160, 60%, 55%)",
-    alerta: "hsl(40, 75%, 60%)",
-    sombra: "rgba(0, 0, 0, 0.4)",
+    fundo: marca.tinta,
+    texto: "#F4F6EE",
+    borda: "#262D1F",
+    cartao: marca.tintaSuave,
+    cartaoTexto: "#F4F6EE",
+    cartaoBorda: "#262D1F",
+    barraLateral: marca.tinta,
+    barraLateralTexto: "#F7F8F2",
+    barraLateralTextoSuave: "rgba(247, 248, 242, 0.62)",
+    barraLateralBorda: "#232A1C",
+    barraLateralDestaque: marca.sinalLima,
+    barraLateralDestaqueTexto: marca.tinta,
+    barraLateralPressionado: "rgba(255, 255, 255, 0.08)",
+    primaria: marca.sinalLima,
+    primariaTexto: marca.tinta,
+    secundaria: "#242B1D",
+    secundariaTexto: "#F4F6EE",
+    suave: "#20261A",
+    suaveTexto: "#A3AD98",
+    destaque: "#28331B",
+    destaqueTexto: marca.sinalLima,
+    perigo: "#EF4444",
+    perigoTexto: "#FFFFFF",
+    campo: "#343E2B",
+    foco: marca.sinalLima,
+    marca: marca.sinalLima,
+    marcaTexto: marca.tinta,
+    tinta: marca.tinta,
+    grafico1: marca.sinalLima,
+    grafico2: "#2DD4BF",
+    grafico3: "#FBBF24",
+    grafico4: "#60A5FA",
+    grafico5: "#F87171",
+    sucesso: "#4ADE80",
+    alerta: "#FBBF24",
+    sombra: "rgba(0, 0, 0, 0.45)",
   },
 };
+
+export const familia = {
+  principal: "Archivo",
+  mono: "IBM Plex Mono",
+} as const;
 
 export const raio = {
   pequeno: 6,

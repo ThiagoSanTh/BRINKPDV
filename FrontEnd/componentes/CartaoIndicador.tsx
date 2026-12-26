@@ -61,12 +61,12 @@ export function CartaoIndicador({
             height: 48,
             width: 48,
             borderRadius: raio.medio,
-            backgroundColor: cores.suave,
+            backgroundColor: cores.tinta,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Icone size={24} color={cores.primaria} />
+          <Icone size={24} color={cores.marca} />
         </View>
       </View>
     </Cartao>

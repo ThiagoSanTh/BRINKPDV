@@ -4,15 +4,21 @@
     "slug": "brinkpdv",
     "scheme": "brinkpdv",
     "version": "1.0.0",
+    "description": "BRINKPDV — Venda. Conserta. Controla.",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#10130C"
+    },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#10130C",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -25,9 +31,10 @@
       "output": "static",
       "name": "BRINKPDV",
       "shortName": "BRINKPDV",
+      "description": "BRINKPDV — Venda. Conserta. Controla.",
       "lang": "pt-BR",
-      "themeColor": "#1554b3",
-      "backgroundColor": "#fafafa",
+      "themeColor": "#10130C",
+      "backgroundColor": "#F7F8F2",
       "display": "standalone"
     },
     "plugins": ["expo-router"]

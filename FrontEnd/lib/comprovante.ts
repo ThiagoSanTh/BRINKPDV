@@ -59,6 +59,7 @@ export function montarHtmlComprovante(venda: Venda, configuracao?: ConfiguracaoL
     .totals div { display: flex; justify-content: space-between; margin: 4px 0; }
     .total-row { font-weight: bold; font-size: 15px; border-top: 1px dashed #000; padding-top: 8px; margin-top: 8px; }
     .footer { margin-top: 14px; border-top: 1px dashed #000; padding-top: 10px; font-size: 11px; text-align: center; white-space: pre-wrap; }
+    .brand-footer { margin-top: 12px; padding-top: 8px; border-top: 1px dotted #000; font-family: "IBM Plex Mono", "Courier New", Courier, monospace; font-size: 9px; letter-spacing: 0.8px; text-align: center; }
     @media print { body { padding-left: 0; padding-right: 0; } }
   </style>
 </head>
@@ -88,6 +89,7 @@ export function montarHtmlComprovante(venda: Venda, configuracao?: ConfiguracaoL
     </div>
 
     ${rodape ? `<div class="footer">${escaparHtml(rodape)}</div>` : ""}
+    <div class="brand-footer">BRINKPDV • VENDA. CONSERTA. CONTROLA.</div>
   </div>
 </body>
 </html>`;
