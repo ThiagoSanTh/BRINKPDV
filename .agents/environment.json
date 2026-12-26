@@ -1,0 +1,3 @@
+{
+  "install": "dotnet restore BackEnd/PDV.sln && (cd FrontEnd && npm ci --no-audit --no-fund)"
+}
